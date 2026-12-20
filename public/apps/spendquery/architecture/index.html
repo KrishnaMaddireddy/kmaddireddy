@@ -107,6 +107,36 @@ td b{font-weight:600}
 footer{border-top:1px solid var(--rule);padding-block:28px 48px;color:var(--muted);font-size:14px}
 @media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--muted);font-size:12.5px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) 56px}.bar .tr{grid-column:1/-1;grid-row:2}}
 @media (prefers-reduced-motion:no-preference){.toc a{transition:background .15s}}
+/* Diagrams: enlarge button and swipe hint (all screens), full-screen viewer */
+.dtools{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:6px 0 8px}
+.dhint{display:none;font-size:13.5px;line-height:1.4;color:var(--muted);margin-right:auto}
+.dtools.scrolls .dhint{display:block}
+.vbtn{flex:none;font:600 13px/1 var(--sans);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:999px;padding:8px 13px;cursor:pointer;white-space:nowrap}
+.vbtn:hover{border-color:var(--muted)}
+.vbtn:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.vbtn[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+dialog.viewer{padding:0;border:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:var(--paper);color:var(--ink)}
+dialog.viewer::backdrop{background:rgb(0 0 0 / .5)}
+dialog.viewer[open]{display:flex;flex-direction:column}
+.vbar{display:flex;align-items:center;gap:8px;padding:10px max(16px,env(safe-area-inset-left,0px)) 10px;border-bottom:1px solid var(--rule);background:var(--paper)}
+.vtitle{flex:1;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbody{flex:1;display:flex;overflow:auto;padding:16px;-webkit-overflow-scrolling:touch;background:var(--card)}
+.vbody svg{display:block;margin:auto;height:auto;min-width:0;flex:none}
+@media (max-width:600px){
+  body{font-size:16px}
+  .prose{font-size:17px;line-height:1.6}
+  .lede{font-size:18px}
+  h3{font-size:18px;margin-top:26px}
+  section.s{padding-block:32px}
+  .toc a{font-size:13.5px;padding:6px 9px}
+  .dia{padding:10px}
+  .dia svg{min-width:760px}
+  .card{padding:14px 15px}
+  .vbar{flex-wrap:wrap}
+  .vtitle{flex-basis:100%;white-space:normal}
+  .vbar .vbtn{padding:8px 11px}
+}
+
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -712,5 +742,71 @@ footer{border-top:1px solid var(--rule);padding-block:28px 48px;color:var(--mute
 
 </div>
 <footer><div class="wrap">© 2026 Krishna Maddireddy. SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+
+<script>
+(() => {
+  const figs = [...document.querySelectorAll('figure.dia')].filter((f) => f.querySelector('svg'));
+  if (!figs.length) return;
+
+  const dlg = document.createElement('dialog');
+  dlg.className = 'viewer';
+  dlg.setAttribute('aria-label', 'Diagram');
+  dlg.innerHTML = '<div class="vbar"><span class="vtitle"></span>' +
+    '<button type="button" class="vbtn" data-mode="fit">Fit to screen</button>' +
+    '<button type="button" class="vbtn" data-mode="actual">Actual size</button>' +
+    '<button type="button" class="vbtn" data-close>Close</button></div><div class="vbody"></div>';
+  document.body.appendChild(dlg);
+  const body = dlg.querySelector('.vbody');
+  const title = dlg.querySelector('.vtitle');
+  const modeBtns = [...dlg.querySelectorAll('[data-mode]')];
+  let svg = null, mode = 'fit', opener = null;
+
+  const layout = () => {
+    if (!svg) return;
+    const vb = svg.viewBox.baseVal;
+    const pad = 32;
+    const fit = Math.min((body.clientWidth - pad) / vb.width, (body.clientHeight - pad) / vb.height);
+    svg.style.width = (mode === 'fit' ? vb.width * fit : vb.width) + 'px';
+    modeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+  };
+  const setMode = (m) => { mode = m; layout(); body.scrollTo(0, 0); };
+
+  const open = (fig, btn) => {
+    opener = btn;
+    svg = fig.querySelector('svg').cloneNode(true);
+    svg.removeAttribute('style');
+    body.replaceChildren(svg);
+    const h2 = fig.closest('section')?.querySelector('h2');
+    title.textContent = h2 ? h2.textContent : 'Diagram';
+    dlg.showModal();
+    // Phones in portrait start at actual size (readable); wide screens start fitted.
+    const vb = svg.viewBox.baseVal;
+    setMode(body.clientWidth < vb.width * 0.7 ? 'actual' : 'fit');
+  };
+
+  modeBtns.forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  dlg.querySelector('[data-close]').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => { body.replaceChildren(); svg = null; opener?.focus(); });
+  addEventListener('resize', layout);
+
+  figs.forEach((fig) => {
+    const tools = document.createElement('div');
+    tools.className = 'dtools';
+    tools.innerHTML = '<span class="dhint">Swipe sideways to see the whole diagram, or turn your phone sideways.</span>' +
+      '<button type="button" class="vbtn">Enlarge</button>';
+    const btn = tools.querySelector('button');
+    const h2 = fig.closest('section')?.querySelector('h2');
+    btn.setAttribute('aria-label', 'Enlarge diagram' + (h2 ? ': ' + h2.textContent : ''));
+    btn.addEventListener('click', () => open(fig, btn));
+    fig.before(tools);
+    fig._tools = tools;
+  });
+
+  const markScroll = () => figs.forEach((f) => f._tools.classList.toggle('scrolls', f.scrollWidth > f.clientWidth + 4));
+  markScroll();
+  addEventListener('resize', markScroll);
+})();
+</script>
 </body>
 </html>
