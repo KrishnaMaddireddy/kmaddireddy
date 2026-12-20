@@ -5,7 +5,8 @@ import profile from '../../data/profile.json';
 import { getArticles, formatDate, readingTime } from '../../lib/articles';
 
 export async function getStaticPaths() {
-  const articles = await getArticles();
+  // Entries with a `link` have no page of their own.
+  const articles = (await getArticles()).filter((a) => !a.data.link);
   return articles.map((article, i) => ({
     params: { slug: article.id },
     props: { article, newer: articles[i - 1], older: articles[i + 1] },

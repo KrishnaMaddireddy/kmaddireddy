@@ -1,6 +1,6 @@
 import rss from '@astrojs/rss';
 import profile from '../data/profile.json';
-import { getArticles } from '../lib/articles';
+import { articleHref, getArticles } from '../lib/articles';
 
 export async function GET(context) {
   const articles = await getArticles();
@@ -13,7 +13,7 @@ export async function GET(context) {
       description: a.data.description,
       pubDate: a.data.date,
       categories: a.data.tags,
-      link: `/articles/${a.id}/`,
+      link: articleHref(a),
     })),
   });
 }

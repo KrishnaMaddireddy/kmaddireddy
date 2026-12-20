@@ -35,6 +35,8 @@ const articles = defineCollection({
     draft: z.boolean().default(false),
     // Where the piece first appeared (LinkedIn, Medium...). Shown as a link under the article.
     originalUrl: optional(z.string().url()),
+    // Optional: list this entry but send readers to another page (e.g. a hand-made case study).
+    link: optional(z.string()),
     // Optional cover image shown at the top of the article and in link previews.
     cover: optional(z.string()),
     coverAlt: optional(z.string()),
