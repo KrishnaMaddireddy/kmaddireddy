@@ -6,20 +6,23 @@
       "repo": "https://github.com/spendquery",
       "year": "2026",
       "status": "Live",
-      "summary": "Ask U.S. government spending anything, in plain English. SpendQuery turns the tens of millions of public records on USAspending.gov into answers: a sourced answer, a chart, and the SQL behind every number.",
+      "summary": "Ask U.S. government spending anything, in plain English. SpendQuery turns federal, state and local spending records into sourced, checkable answers: a short answer, a chart or table, the caveats that matter, and the SQL behind every number. It serves people on the web, and AI assistants like Claude and ChatGPT through MCP.",
       "highlights": [
-        "Natural language to a query plan, not to raw SQL: an LLM writes a structured QueryPlan and deterministic code turns it into SQL. The model never touches the database.",
-        "SpendQuery Chat and AI agents for contractors, each behind an evaluation gate; a golden set of 500+ questions reached 99.4% correct",
-        "Remote MCP server with 20 read-only tools and 4 prompts, with interactive tables and charts in Claude and ChatGPT",
-        "DuckDB plus dbt medallion pipeline holding 40M+ federal transactions (FY2023–2026), refreshed daily and reconciled against USAspending"
+        "Let AI plan, let code compute: a small model writes a QueryPlan over a dbt MetricFlow semantic layer (48 metrics, 79 dimensions), and code resolves, compiles, guards and runs the SQL read-only",
+        "DuckDB and dbt medallion warehouse: 40M+ federal transactions from 50+ source connectors in 220+ models, rebuilt daily on a copy and swapped in only when tests and reconciliation pass",
+        "RAG over the FAR, DFARS and Federal Register with hybrid BM25 and vector search, every sentence cited and verified; local open-model vectors for finding notices by meaning",
+        "A pursuit desk of AI agents (scout, decision brief, teaming, amendment watch, response drafting) and a remote MCP connector with 30+ read-only tools, listed in Claude's connector directory",
+        "Evals as tests: 608 golden questions at 99.4% correct, 1,580 offline tests, a daily self-check of every connector tool, and CI/CD with automatic rollback"
       ],
       "stack": [
         "Python",
         "FastAPI",
         "DuckDB",
         "dbt",
+        "MetricFlow",
         "Next.js",
         "MCP",
+        "RAG",
         "Claude",
         "AWS",
         "Cloudflare"

@@ -29,13 +29,13 @@ Each runs as a multi-step workflow with saved steps. Each workflow has an evalua
 
 **Evals as a habit.**
 
-- A golden set of 500+ questions runs against the planner and reached 99.4% correct.
+- A golden set of 608 questions across 41 topic files runs against the planner and reached 99.4% correct.
 - The chat has its own rule-based eval: which lookups it used, which words a good answer must and must not contain, and time.
 - Both run on a schedule and catch regressions before users do.
 
 ## Built for AI assistants, not just people
 
-**MCP server.** SpendQuery is a remote Model Context Protocol connector: 20 read-only tools and 4 prompts (bid/no-bid memo, market research, sources-sought reply). It works in Claude, ChatGPT and any MCP client.
+**MCP server.** SpendQuery is a remote Model Context Protocol connector, approved as a community connector in Claude's directory: 30+ read-only tools and prompts for common workflows (bid/no-bid memo, market research, sources-sought reply, weekly capture briefing). It works in Claude, ChatGPT and any MCP client.
 
 **MCP Apps widgets.** In Claude and ChatGPT, results show as interactive tables and charts, not raw JSON: open notices, company profiles, re-bids, spending charts. Ask for FY2026 spending across California’s 52 congressional districts and Claude draws the map.
 
@@ -54,7 +54,7 @@ Each runs as a multi-step workflow with saved steps. Each workflow has an evalua
 
 ## Data platform
 
-**Pipeline.** DuckDB plus dbt in a medallion architecture (bronze, silver, gold). It holds 40M+ federal transactions (FY2023–2026), refreshed daily, with reconciliation tests against USAspending.
+**Pipeline.** DuckDB plus dbt in a medallion architecture (bronze, silver, gold). It holds 40M+ federal transactions (FY2023 to today) from 50+ source connectors in 220+ dbt models, refreshed daily, with reconciliation tests against USAspending.
 
 **Beyond federal awards:**
 
@@ -72,6 +72,6 @@ Each runs as a multi-step workflow with saved steps. Each workflow has an evalua
 - Treat evals like tests.
 - Design for the AI assistants your users already work in, not just your own UI.
 
-**Stack:** Python/FastAPI, DuckDB, dbt, Next.js, MCP (Python SDK + ext-apps), Claude, AWS, Cloudflare.
+**Stack:** Python/FastAPI, DuckDB, dbt, MetricFlow, Next.js, MCP (Python SDK + ext-apps), RAG and vector search, Claude and open-weight LLMs, AWS, Cloudflare.
 
 For the architecture in depth, read [SpendQuery, under the hood](/apps/spendquery/architecture/).
