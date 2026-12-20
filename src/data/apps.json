@@ -6,12 +6,12 @@
       "repo": "https://github.com/spendquery",
       "year": "2026",
       "status": "Live",
-      "summary": "Ask U.S. government spending anything, in plain English. SpendQuery turns federal, state and local spending records into sourced, checkable answers: a short answer, a chart or table, the caveats that matter, and the SQL behind every number. It serves people on the web, and AI assistants like Claude and ChatGPT through an MCP connector approved by Anthropic for Claude.",
+      "summary": "Ask U.S. government spending anything, in plain English. SpendQuery turns federal, state and local spending records into sourced, checkable answers: a short answer, a chart or table, the caveats that matter, and the SQL behind every number. It serves people on the web, and AI assistants like Claude and ChatGPT through an MCP connector listed in Claude's connector directory.",
       "highlights": [
         "Let AI plan, let code compute: a small model writes a QueryPlan over a dbt MetricFlow semantic layer (48 metrics, 79 dimensions), and code resolves, compiles, guards and runs the SQL read-only",
         "DuckDB and dbt medallion warehouse: 40M+ federal transactions from 50+ source connectors in 220+ models, rebuilt daily on a copy and swapped in only when tests and reconciliation pass",
         "RAG over the FAR, DFARS and Federal Register with hybrid BM25 and vector search, every sentence cited and verified; local open-model vectors for finding notices by meaning",
-        "A remote MCP connector with 30+ read-only tools, approved by Anthropic as a Claude community connector, plus a pursuit desk of AI agents (scout, decision brief, teaming, amendment watch, response drafting)",
+        "A remote MCP connector with 30+ read-only tools, listed in Claude's connector directory as a community connector since October 2026, plus a pursuit desk of AI agents (scout, decision brief, teaming, amendment watch, response drafting)",
         "Evals as tests: 608 golden questions at 99.4% correct, 1,580 offline tests, a daily self-check of every connector tool, and CI/CD with automatic rollback"
       ],
       "stack": [
@@ -31,6 +31,10 @@
         {
           "label": "Architecture deep dive",
           "url": "/apps/spendquery/architecture/"
+        },
+        {
+          "label": "Claude connector listing",
+          "url": "https://claude.ai/directory/connectors/spendquery"
         }
       ]
     },
