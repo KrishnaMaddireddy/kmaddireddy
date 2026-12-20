@@ -53,6 +53,9 @@ section.s{border-top:1px solid var(--rule);padding-block:clamp(36px,5vw,64px);di
 .h .n{color:var(--mark);font-size:13px;font-weight:600}
 h2{font-size:clamp(26px,3vw,34px);line-height:1.12;letter-spacing:-.015em;margin:4px 0 8px;font-weight:700;font-stretch:88%}
 .h p{color:var(--muted);font-size:15px;margin:0}
+.h .deep{display:inline-block;margin-top:12px;font-size:14.5px;font-weight:600;color:var(--link);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:1px}
+.h .deep:hover{border-bottom-width:2px}
+.toc a.toc-docs{font-weight:600;color:var(--link)}
 h3{font-size:20px;letter-spacing:-.01em;margin:30px 0 8px;line-height:1.25}
 .prose{font-family:var(--serif);font-size:18.5px;line-height:1.68;max-width:44em}
 .prose p{margin:0 0 1em}
@@ -168,14 +171,14 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 </div>
 
 <nav class="toc" aria-label="Sections"><div class="wrap"><div class="scroll">
-<a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#flow">Question to answer</a><a href="#data">Data platform</a><a href="#ontology">Ontology</a><a href="#taxonomy">Taxonomy</a><a href="#knowledge">Knowledge</a><a href="#rag">RAG</a><a href="#semantic">Semantic layer</a><a href="#agents">AI agents</a><a href="#mcp">MCP</a><a href="#evals">AI evals</a><a href="#guardrails">Guardrails</a><a href="#tests">Tests and ops</a><a href="#cicd">CI/CD</a><a href="#build">How it's built</a><a href="#lessons">Lessons</a>
+<a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#flow">Question to answer</a><a href="#data">Data platform</a><a href="#ontology">Ontology</a><a href="#taxonomy">Taxonomy</a><a href="#knowledge">Knowledge</a><a href="#rag">RAG</a><a href="#semantic">Semantic layer</a><a href="#agents">AI agents</a><a href="#mcp">MCP</a><a href="#evals">AI evals</a><a href="#guardrails">Guardrails</a><a href="#tests">Tests and ops</a><a href="#cicd">CI/CD</a><a href="#build">How it's built</a><a href="#lessons">Lessons</a><a class="toc-docs" href="/apps/spendquery/docs/">All docs</a>
 </div></div></nav>
 
 <div class="wrap">
 
 <!-- OVERVIEW -->
 <section class="s" id="overview">
-<div class="h"><div class="n">01</div><h2>Overview</h2><p>What it is and who it's for.</p></div>
+<div class="h"><div class="n">01</div><h2>Overview</h2><p>What it is and who it's for.</p><a class="deep" href="/apps/spendquery/docs/01-overview">Detailed guide</a></div>
 <div>
 <div class="prose">
 <p>The U.S. government publishes every federal contract, grant and loan. It's tens of millions of records a year, spread across USAspending.gov, SAM.gov, Grants.gov, the FAR and hundreds of state and local checkbooks. The data is public, but it's hard to use: you need agency codes, NAICS and PSC codes, fiscal-year rules, and you need to know how subsidiaries roll up to parent companies.</p>
@@ -198,7 +201,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- ARCHITECTURE -->
 <section class="s" id="architecture">
-<div class="h"><div class="n">02</div><h2>System architecture</h2><p>One warehouse, one semantic layer, many surfaces.</p></div>
+<div class="h"><div class="n">02</div><h2>System architecture</h2><p>One warehouse, one semantic layer, many surfaces.</p><a class="deep" href="/apps/spendquery/docs/02-system-architecture">Detailed guide</a></div>
 <div>
 <figure class="dia" style="margin:0 0 22px">
 <svg viewBox="0 0 1000 600" role="img" aria-label="Architecture: public sources flow through ingest into a DuckDB warehouse built by dbt; a semantic layer and FastAPI API serve the website, chat, pursuit desk agents and the MCP connector.">
@@ -259,7 +262,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- FLOW -->
 <section class="s" id="flow">
-<div class="h"><div class="n">03</div><h2>From question to answer</h2><p>The LLM plans. Code does everything else.</p></div>
+<div class="h"><div class="n">03</div><h2>From question to answer</h2><p>The LLM plans. Code does everything else.</p><a class="deep" href="/apps/spendquery/docs/03-question-to-answer">Detailed guide</a></div>
 <div>
 <figure class="dia" style="margin:0 0 22px">
 <svg viewBox="0 0 1000 300" role="img" aria-label="Flow: question, planner LLM produces a QueryPlan, validation, resolver, compiler through MetricFlow or the native compiler, SQL guard, read-only runner, narrator, answer. Ambiguity returns a clarifying question.">
@@ -299,7 +302,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- DATA -->
 <section class="s" id="data">
-<div class="h"><div class="n">04</div><h2>Data platform</h2><p>Medallion warehouse, rebuilt daily.</p></div>
+<div class="h"><div class="n">04</div><h2>Data platform</h2><p>Medallion warehouse, rebuilt daily.</p><a class="deep" href="/apps/spendquery/docs/04-data-platform">Detailed guide</a></div>
 <div>
 <div class="prose">
 <p>The platform is deliberately small: <strong>DuckDB</strong> as the engine, <strong>dbt</strong> for transformations and tests, plain Python connectors, and a job runner. There's no Spark and no cloud warehouse. One well-tuned machine holds the whole history, and queries return in milliseconds.</p>
@@ -339,7 +342,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- ONTOLOGY -->
 <section class="s" id="ontology">
-<div class="h"><div class="n">05</div><h2>Ontology</h2><p>The things in government spending, and how they relate.</p></div>
+<div class="h"><div class="n">05</div><h2>Ontology</h2><p>The things in government spending, and how they relate.</p><a class="deep" href="/apps/spendquery/docs/05-ontology">Detailed guide</a></div>
 <div>
 <div class="prose"><p>The ontology is the model of the domain that every layer shares: the warehouse's keys, the semantic layer's dimensions, the planner's vocabulary, the page URLs and the MCP tools. When an assistant asks about "a company", everything means the same entity: a parent with its subsidiaries, not one registration.</p></div>
 <figure class="dia">
@@ -387,7 +390,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- TAXONOMY -->
 <section class="s" id="taxonomy">
-<div class="h"><div class="n">06</div><h2>Taxonomy</h2><p>Official hierarchies, plus a few of our own.</p></div>
+<div class="h"><div class="n">06</div><h2>Taxonomy</h2><p>Official hierarchies, plus a few of our own.</p><a class="deep" href="/apps/spendquery/docs/06-taxonomy">Detailed guide</a></div>
 <div>
 <div class="prose"><p>Most of the classification comes from the government: industry (NAICS), product and service (PSC), agency structure, geography and award type. SpendQuery keeps each one as a proper hierarchy, so the AI can roll up and drill down ("construction" → "site preparation") and every page has a parent and children.</p></div>
 <div class="grid2">
@@ -405,7 +408,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- KNOWLEDGE -->
 <section class="s" id="knowledge">
-<div class="h"><div class="n">07</div><h2>Knowledge</h2><p>What the system knows besides numbers.</p></div>
+<div class="h"><div class="n">07</div><h2>Knowledge</h2><p>What the system knows besides numbers.</p><a class="deep" href="/apps/spendquery/docs/07-knowledge">Detailed guide</a></div>
 <div>
 <div class="tw"><table class="stack">
 <thead><tr><th>Knowledge</th><th>What it is</th><th>Who uses it</th></tr></thead>
@@ -423,7 +426,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- RAG -->
 <section class="s" id="rag">
-<div class="h"><div class="n">08</div><h2>RAG and retrieval</h2><p>The right retrieval for each kind of question.</p></div>
+<div class="h"><div class="n">08</div><h2>RAG and retrieval</h2><p>The right retrieval for each kind of question.</p><a class="deep" href="/apps/spendquery/docs/08-rag-and-retrieval">Detailed guide</a></div>
 <div>
 <div class="prose">
 <p>SpendQuery gets three kinds of question, and each gets a different kind of retrieval:</p>
@@ -482,7 +485,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- SEMANTIC -->
 <section class="s" id="semantic">
-<div class="h"><div class="n">09</div><h2>Semantic layer</h2><p>The contract between the AI and the data.</p></div>
+<div class="h"><div class="n">09</div><h2>Semantic layer</h2><p>The contract between the AI and the data.</p><a class="deep" href="/apps/spendquery/docs/09-semantic-layer">Detailed guide</a></div>
 <div>
 <div class="prose">
 <p>The semantic layer is the most important design decision in SpendQuery. Instead of letting a model write SQL against dozens of tables (text-to-SQL), the model chooses from a small, governed vocabulary of <strong>metrics</strong>, <strong>dimensions</strong> and <strong>analyses</strong>, defined once in dbt and compiled by <strong>MetricFlow</strong>.</p>
@@ -512,7 +515,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- AGENTS -->
 <section class="s" id="agents">
-<div class="h"><div class="n">10</div><h2>AI agents</h2><p>In the product, and in how it's built.</p></div>
+<div class="h"><div class="n">10</div><h2>AI agents</h2><p>In the product, and in how it's built.</p><a class="deep" href="/apps/spendquery/docs/10-ai-agents">Detailed guide</a></div>
 <div>
 <div class="prose"><p>SpendQuery uses AI in many places, and always in the same way: a model plans, reads or drafts; tools and records supply the facts; checks decide what reaches the user. Each agent below is labelled by what does the deciding.</p></div>
 <h3>In the product</h3>
@@ -555,7 +558,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- MCP -->
 <section class="s" id="mcp">
-<div class="h"><div class="n">11</div><h2>MCP connector</h2><p>Built for the AI assistants people already use.</p></div>
+<div class="h"><div class="n">11</div><h2>MCP connector</h2><p>Built for the AI assistants people already use.</p><a class="deep" href="/apps/spendquery/docs/11-mcp-connector">Detailed guide</a></div>
 <div>
 <div class="prose"><p>SpendQuery is a remote <strong>Model Context Protocol</strong> server, <a href="https://claude.ai/directory/connectors/spendquery">listed in Claude's connector directory</a> as a community connector and usable from ChatGPT and any MCP client. It exposes the semantic layer and the record lookups as read-only tools, so an outside assistant writes the QueryPlan itself and SpendQuery runs no model.</p></div>
 <div class="tw"><table class="stack">
@@ -576,7 +579,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- EVALS -->
 <section class="s" id="evals">
-<div class="h"><div class="n">12</div><h2>AI evals</h2><p>Treat evals like tests.</p></div>
+<div class="h"><div class="n">12</div><h2>AI evals</h2><p>Treat evals like tests.</p><a class="deep" href="/apps/spendquery/docs/12-ai-evals">Detailed guide</a></div>
 <div>
 <div class="prose"><p>Every AI component has an evaluation that runs before a prompt or model change ships, and most run on a schedule too. Model choice is decided by these evals, in bake-offs between open-weight and Anthropic models on the same cases, scored on accuracy, latency and cost.</p></div>
 <div class="layers">
@@ -606,7 +609,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- GUARDRAILS -->
 <section class="s" id="guardrails">
-<div class="h"><div class="n">13</div><h2>AI guardrails</h2><p>Layers, so no single failure reaches the user.</p></div>
+<div class="h"><div class="n">13</div><h2>AI guardrails</h2><p>Layers, so no single failure reaches the user.</p><a class="deep" href="/apps/spendquery/docs/13-ai-guardrails">Detailed guide</a></div>
 <div>
 <figure class="dia">
 <svg viewBox="0 0 1000 250" role="img" aria-label="Guardrail layers from input to output: input and data handling, plan constraints, query safety, grounded output, human decisions, cost and abuse limits.">
@@ -631,7 +634,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- TESTS -->
 <section class="s" id="tests">
-<div class="h"><div class="n">14</div><h2>Tests and operations</h2><p>How changes reach production safely.</p></div>
+<div class="h"><div class="n">14</div><h2>Tests and operations</h2><p>How changes reach production safely.</p><a class="deep" href="/apps/spendquery/docs/14-tests-and-operations">Detailed guide</a></div>
 <div>
 <div class="figs" style="margin-bottom:20px">
 <div class="fig"><b>1,580</b><span>offline tests across 250+ files, run before every deploy</span></div>
@@ -652,7 +655,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- CICD -->
 <section class="s" id="cicd">
-<div class="h"><div class="n">15</div><h2>CI/CD</h2><p>From a commit to production, with a way back.</p></div>
+<div class="h"><div class="n">15</div><h2>CI/CD</h2><p>From a commit to production, with a way back.</p><a class="deep" href="/apps/spendquery/docs/15-ci-cd">Detailed guide</a></div>
 <div>
 <div class="prose"><p>Every change, whether written by a person or by the coding agent, takes the same path: checks before the commit, checks on GitHub, an image build, a deploy that tests itself, and a browser check of the live site afterwards. If production doesn't come up healthy, the deploy undoes itself.</p></div>
 <figure class="dia">
@@ -706,7 +709,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- BUILD -->
 <section class="s" id="build">
-<div class="h"><div class="n">16</div><h2>How it's built</h2><p>Stack and key decisions.</p></div>
+<div class="h"><div class="n">16</div><h2>How it's built</h2><p>Stack and key decisions.</p><a class="deep" href="/apps/spendquery/docs/16-stack-and-decisions">Detailed guide</a></div>
 <div>
 <div class="tw"><table class="stack">
 <thead><tr><th>Area</th><th>Choice</th><th>Why</th></tr></thead>
@@ -726,7 +729,7 @@ dialog.viewer[open]{display:flex;flex-direction:column}
 
 <!-- LESSONS -->
 <section class="s" id="lessons">
-<div class="h"><div class="n">17</div><h2>Lessons</h2><p>What I'd tell the next team.</p></div>
+<div class="h"><div class="n">17</div><h2>Lessons</h2><p>What I'd tell the next team.</p><a class="deep" href="/apps/spendquery/docs/17-lessons">Detailed guide</a></div>
 <div>
 <div class="grid2">
 <div class="card"><h4>Let AI plan, let code execute</h4><p>A governed semantic layer made a small model accurate, cheap and testable, and made every number traceable.</p></div>
