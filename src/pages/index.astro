@@ -68,6 +68,7 @@ const countWords = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', '
           <p class="stack">{app.stack.map((s) => <span class="tag">{s}</span>)}</p>
           <p class="app-links">
             {writeUpFor(app.name) && <a href={`/apps/${writeUpFor(app.name)!.id}/`}>Read the full write-up</a>}
+            {(app.links ?? []).filter((l) => l.label && l.url).map((l) => <a href={l.url}>{l.label}</a>)}
             {app.url && <a href={app.url}>Visit {app.url.replace(/^https?:\/\/(www\.)?/, '')}</a>}
             {app.repo && <a href={app.repo}>GitHub</a>}
           </p>

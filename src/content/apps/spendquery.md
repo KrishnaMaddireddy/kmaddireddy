@@ -5,6 +5,8 @@ description: "How SpendQuery turns USAspending.gov's public records into sourced
 role: Founder and builder
 ---
 
+> **New:** [SpendQuery, under the hood](/apps/spendquery/architecture/) is the full technical case study, with architecture diagrams: data platform, ontology, RAG, semantic layer, AI agents, evals, guardrails and CI/CD.
+
 The U.S. government publishes every federal contract, grant and loan on USAspending.gov: tens of millions of records a year. The data is public, but it’s hard to use. You need to know agency codes, NAICS and PSC codes, fiscal-year rules, and how subsidiaries roll up to parent companies.
 
 SpendQuery turns that data into answers. Ask “Who are the top IT contractors at the VA?”, “What’s coming up for re-bid in Virginia?” or “Where do I bid in Simi Valley?” You get a sourced answer, a chart, and the SQL behind every number.
@@ -71,3 +73,5 @@ Each runs as a multi-step workflow with saved steps. Each workflow has an evalua
 - Design for the AI assistants your users already work in, not just your own UI.
 
 **Stack:** Python/FastAPI, DuckDB, dbt, Next.js, MCP (Python SDK + ext-apps), Claude, AWS, Cloudflare.
+
+For the architecture in depth, read [SpendQuery, under the hood](/apps/spendquery/architecture/).

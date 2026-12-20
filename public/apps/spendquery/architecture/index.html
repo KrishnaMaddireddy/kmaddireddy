@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpendQuery architecture</title>
+<meta name="claude:search" content="A long technical case study of SpendQuery, a natural-language app for US government spending data: system overview, data platform, ontology and taxonomy, RAG and vector search, semantic layer, AI agents, evaluations, guardrails, tests and CI/CD, with diagrams. Reads like an engineering write-up or architecture deep dive.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/architecture/">
+<meta name="description" content="How SpendQuery works: data platform, ontology, taxonomy, RAG, semantic layer, AI agents, evals, guardrails, tests and CI/CD behind a natural-language app for U.S. government spending.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--paper:#fafaf8;--surface:#f1f1ee;--card:#ffffff;--ink:#1b1b1f;--muted:#66666e;--rule:#dcdcd8;--mark:#c8281e;--mark-soft:#c8281e1f;--link:#b3261e;
+--blue:#1f5fbf;--blue-soft:#1f5fbf14;--green:#2e7d4f;--green-soft:#2e7d4f14;--amber:#a86400;--amber-soft:#a864001a;
+--sans:"Bricolage Grotesque",system-ui,sans-serif;--serif:"Newsreader",Georgia,serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:#161618;--surface:#1e1e21;--card:#232327;--ink:#ececee;--muted:#a0a0a8;--rule:#34343a;--mark:#ff5a4e;--mark-soft:#ff5a4e2b;--link:#ff7a6e;--blue:#7fb0ff;--blue-soft:#7fb0ff1c;--green:#6fd19a;--green-soft:#6fd19a1c;--amber:#f0b35a;--amber-soft:#f0b35a1f}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#161618;--surface:#1e1e21;--card:#232327;--ink:#ececee;--muted:#a0a0a8;--rule:#34343a;--mark:#ff5a4e;--mark-soft:#ff5a4e2b;--link:#ff7a6e;--blue:#7fb0ff;--blue-soft:#7fb0ff1c;--green:#6fd19a;--green-soft:#6fd19a1c;--amber:#f0b35a;--amber-soft:#f0b35a1f}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-underline-offset:.18em;text-decoration-thickness:1px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:28px 8px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:15px}
+header.top a{color:var(--ink);text-decoration:none;font-weight:600}
+header.top span{color:var(--muted)}
+header.top .site-nav{display:flex;flex-wrap:wrap;gap:4px 20px}
+header.top .site-nav a{font-weight:400}
+header.top .site-nav a:hover{color:var(--link)}
+.crumbs{margin:14px 0 0;font-size:14px;color:var(--muted)}
+.crumbs a{color:var(--muted)}
+.hero{padding-block:28px 40px;display:grid;gap:36px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center}}
+h1{font-size:clamp(34px,5.4vw,56px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px;font-weight:700;font-stretch:88%}
+.lede{font-family:var(--serif);font-size:20px;line-height:1.55;margin:0 0 18px;max-width:36em}
+.meta{color:var(--muted);font-size:14px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pill{border:1px solid var(--rule);border-radius:999px;padding:3px 11px;font-size:13px;color:var(--muted)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin-block:8px 0}
+.fig{background:var(--card);padding:16px 18px}
+.fig b{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:700;font-stretch:88%}
+.fig span{font-size:13.5px;color:var(--muted);line-height:1.35;display:block;margin-top:4px}
+.toc{position:sticky;top:0;z-index:5;background:var(--paper);border-block:1px solid var(--rule)}
+.toc .scroll{display:flex;gap:4px;overflow-x:auto;padding-block:8px;scrollbar-width:thin}
+.toc a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 11px;border-radius:999px}
+.toc a:hover,.toc a:focus-visible{background:var(--surface)}
+section.s{border-top:1px solid var(--rule);padding-block:clamp(36px,5vw,64px);display:grid;gap:20px 48px}
+@media(min-width:980px){section.s{grid-template-columns:220px minmax(0,1fr)}section.s>.h{position:sticky;top:64px;align-self:start}}
+.h .n{color:var(--mark);font-size:13px;font-weight:600}
+h2{font-size:clamp(26px,3vw,34px);line-height:1.12;letter-spacing:-.015em;margin:4px 0 8px;font-weight:700;font-stretch:88%}
+.h p{color:var(--muted);font-size:15px;margin:0}
+h3{font-size:20px;letter-spacing:-.01em;margin:30px 0 8px;line-height:1.25}
+.prose{font-family:var(--serif);font-size:18.5px;line-height:1.68;max-width:44em}
+.prose p{margin:0 0 1em}
+.prose ul,.prose ol{margin:0 0 1em;padding-left:1.2em}
+.prose li+li{margin-top:.35em}
+.prose strong{font-family:var(--sans);font-weight:600;font-size:.95em}
+code{font-family:var(--mono);font-size:.84em;background:var(--surface);border-radius:4px;padding:.08em .32em;overflow-wrap:anywhere}
+pre{font:13.5px/1.55 var(--mono);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;overflow-x:auto;margin:0 0 1.2em}
+pre code{background:none;padding:0;font-size:inherit}
+.dia{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:14px;margin:6px 0 22px;overflow-x:auto}
+.dia svg{display:block;width:100%;min-width:720px;height:auto}
+.dia figcaption{font-size:13.5px;color:var(--muted);margin-top:8px}
+svg text{font-family:var(--sans);fill:var(--ink)}
+svg .t{font-size:15px;font-weight:600}
+svg .s{font-size:12.5px;fill:var(--muted)}
+svg .k{font-size:11.5px;font-weight:600;letter-spacing:.02em;fill:var(--muted)}
+svg .bx{fill:var(--surface);stroke:var(--rule);stroke-width:1.2}
+svg .bx2{fill:var(--card);stroke:var(--rule);stroke-width:1.2}
+svg .hl{fill:var(--mark-soft);stroke:var(--mark);stroke-width:1.5}
+svg .bl{fill:var(--blue-soft);stroke:var(--blue);stroke-width:1.3}
+svg .gr{fill:var(--green-soft);stroke:var(--green);stroke-width:1.3}
+svg .am{fill:var(--amber-soft);stroke:var(--amber);stroke-width:1.3}
+svg .zone{fill:none;stroke:var(--rule);stroke-dasharray:5 5}
+svg .ar{stroke:var(--muted);stroke-width:1.6;fill:none}
+svg .arh{stroke:var(--mark);stroke-width:1.8;fill:none}
+svg .lbl{font-size:11.5px;fill:var(--muted)}
+.grid2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:8px 0 18px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px}
+.card h4{margin:0 0 4px;font-size:16.5px;line-height:1.3}
+.card p{margin:0;font-size:15px;color:var(--muted);line-height:1.5}
+.card .tag{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;margin-bottom:6px}
+.tg-ai{background:var(--mark-soft);color:var(--mark)}.tg-rules{background:var(--green-soft);color:var(--green)}.tg-mix{background:var(--blue-soft);color:var(--blue)}.tg-dev{background:var(--amber-soft);color:var(--amber)}
+.tw{overflow-x:auto;margin:6px 0 20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;border-bottom:1px solid var(--rule);padding:9px 10px;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td b{font-weight:600}
+.bars{display:grid;gap:8px;margin:8px 0 20px}
+.bar{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr) 64px;gap:12px;align-items:center;font-size:14.5px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--mark)}
+.bar .tr{background:var(--surface);border-radius:6px}
+.bar em{font-style:normal;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.layers{display:grid;gap:6px;margin:8px 0 22px}
+.layer{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--mark);border-radius:8px;padding:12px 14px}
+.layer .no{font-weight:700;font-size:22px;color:var(--mark);line-height:1}
+.layer b{display:block;font-size:16px}
+.layer span{font-size:14.5px;color:var(--muted)}
+.steps{counter-reset:st;display:grid;gap:10px;margin:6px 0 20px;padding:0;list-style:none}
+.steps li{counter-increment:st;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;font-size:15.5px}
+.steps li::before{content:counter(st);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:700;font-size:13.5px;display:grid;place-items:center}
+.quote{border-left:3px solid var(--mark);padding:4px 0 4px 16px;font-family:var(--serif);font-style:italic;font-size:19px;color:var(--muted);margin:10px 0 18px}
+footer{border-top:1px solid var(--rule);padding-block:28px 48px;color:var(--muted);font-size:14px}
+@media(max-width:600px){table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--muted);font-size:12.5px}.stack td:empty{display:none}.bar{grid-template-columns:minmax(0,1fr) 56px}.bar .tr{grid-column:1/-1;grid-row:2}}
+@media (prefers-reduced-motion:no-preference){.toc a{transition:background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="wrap">
+<header class="top"><a href="/">Krishna Maddireddy</a><nav class="site-nav" aria-label="Main"><a href="/#apps">Apps</a><a href="/#experience">Experience</a><a href="/articles/">Articles</a><a href="/#github">GitHub</a></nav></header>
+<p class="crumbs"><a href="/#apps">Apps</a> / <a href="/apps/spendquery/">SpendQuery</a> / Architecture</p>
+
+<div class="hero">
+<div>
+<h1>SpendQuery, under the hood</h1>
+<p class="lede">How a plain-English question about U.S. government spending becomes a sourced, checkable answer, and how the AI behind it is designed, measured and kept honest.</p>
+<p class="meta">A technical case study by Krishna Maddireddy, founder and builder of <a href="https://spendquery.com">spendquery.com</a>. December 2026.</p>
+<div class="pills"><span class="pill">Python · FastAPI</span><span class="pill">DuckDB · dbt · MetricFlow</span><span class="pill">Next.js</span><span class="pill">MCP</span><span class="pill">RAG · vector search</span><span class="pill">Claude and open-weight LLMs</span><span class="pill">AWS · Cloudflare</span></div>
+</div>
+<div>
+<div class="figs">
+<div class="fig"><b>40M+</b><span>federal prime-award transactions, FY2023 to today, refreshed daily</span></div>
+<div class="fig"><b>50+</b><span>source connectors: federal, state, county and city</span></div>
+<div class="fig"><b>220+</b><span>dbt models in a bronze, silver, gold warehouse</span></div>
+<div class="fig"><b>48 · 79</b><span>governed metrics · dimensions the AI may use</span></div>
+<div class="fig"><b>30+</b><span>read-only MCP tools for Claude, ChatGPT and other assistants</span></div>
+<div class="fig"><b>1,580</b><span>offline tests, plus 608 golden questions for the AI planner</span></div>
+</div>
+<p class="meta" style="margin-top:10px">Counts as of December 2026.</p>
+</div>
+</div>
+</div>
+
+<nav class="toc" aria-label="Sections"><div class="wrap"><div class="scroll">
+<a href="#overview">Overview</a><a href="#architecture">Architecture</a><a href="#flow">Question to answer</a><a href="#data">Data platform</a><a href="#ontology">Ontology</a><a href="#taxonomy">Taxonomy</a><a href="#knowledge">Knowledge</a><a href="#rag">RAG</a><a href="#semantic">Semantic layer</a><a href="#agents">AI agents</a><a href="#mcp">MCP</a><a href="#evals">AI evals</a><a href="#guardrails">Guardrails</a><a href="#tests">Tests and ops</a><a href="#cicd">CI/CD</a><a href="#build">How it's built</a><a href="#lessons">Lessons</a>
+</div></div></nav>
+
+<div class="wrap">
+
+<!-- OVERVIEW -->
+<section class="s" id="overview">
+<div class="h"><div class="n">01</div><h2>Overview</h2><p>What it is and who it's for.</p></div>
+<div>
+<div class="prose">
+<p>The U.S. government publishes every federal contract, grant and loan. It's tens of millions of records a year, spread across USAspending.gov, SAM.gov, Grants.gov, the FAR and hundreds of state and local checkbooks. The data is public, but it's hard to use: you need agency codes, NAICS and PSC codes, fiscal-year rules, and you need to know how subsidiaries roll up to parent companies.</p>
+<p><strong>SpendQuery turns that data into answers.</strong> Ask "Who are the top IT contractors at the VA?", "What's coming up for re-bid in Virginia?" or "Where do I bid in Simi Valley?" You get a short answer, a chart or table, the caveats that matter ("amounts are obligations, not outlays"), and the SQL behind every number.</p>
+<p>It serves two kinds of reader:</p>
+<ul>
+<li><strong>People</strong>: small and mid-size contractors, analysts, journalists and public-sector staff, on the website and a pursuit desk with AI agents.</li>
+<li><strong>AI assistants</strong>: Claude, ChatGPT and any MCP client, through a remote connector listed in Claude's connector directory.</li>
+</ul>
+<p>The design rule behind everything below: <strong>let AI plan and interpret, let code compute.</strong> Every number comes from a database query, not from a model's memory.</p>
+</div>
+<div class="grid2">
+<div class="card"><h4>Ask</h4><p>Plain-English questions about federal spending, answered from a governed semantic layer, with chart, table, caveats and SQL.</p></div>
+<div class="card"><h4>Find work</h4><p>Open SAM.gov notices, re-bids, forecasts, grants, state and local bids, and 600+ state, county and city bid portals.</p></div>
+<div class="card"><h4>Win work</h4><p>A pursuit desk with AI agents: scout, bid/no-bid brief, teaming, amendment watch and response drafting.</p></div>
+<div class="card"><h4>Use it from any AI</h4><p>A read-only MCP server with tools, prompts and interactive widgets for Claude and ChatGPT.</p></div>
+</div>
+</div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="s" id="architecture">
+<div class="h"><div class="n">02</div><h2>System architecture</h2><p>One warehouse, one semantic layer, many surfaces.</p></div>
+<div>
+<figure class="dia" style="margin:0 0 22px">
+<svg viewBox="0 0 1000 600" role="img" aria-label="Architecture: public sources flow through ingest into a DuckDB warehouse built by dbt; a semantic layer and FastAPI API serve the website, chat, pursuit desk agents and the MCP connector.">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mark)"/></marker></defs>
+<text x="20" y="28" class="k">PUBLIC SOURCES</text>
+<text x="250" y="28" class="k">DATA PLATFORM</text>
+<text x="520" y="28" class="k">SEMANTIC LAYER + API</text>
+<text x="800" y="28" class="k">SURFACES</text>
+<!-- sources -->
+<g><rect x="20" y="44" width="190" height="62" rx="8" class="bx2"/><text x="34" y="70" class="t">USAspending</text><text x="34" y="90" class="s">contracts, grants, loans</text></g>
+<g><rect x="20" y="116" width="190" height="62" rx="8" class="bx2"/><text x="34" y="142" class="t">SAM.gov</text><text x="34" y="162" class="s">notices, registrations</text></g>
+<g><rect x="20" y="188" width="190" height="62" rx="8" class="bx2"/><text x="34" y="214" class="t">Grants.gov · SBIR</text><text x="34" y="234" class="s">opportunities, awards</text></g>
+<g><rect x="20" y="260" width="190" height="62" rx="8" class="bx2"/><text x="34" y="286" class="t">FAR · DFARS</text><text x="34" y="306" class="s">regulations text</text></g>
+<g><rect x="20" y="332" width="190" height="62" rx="8" class="bx2"/><text x="34" y="358" class="t">States · counties · cities</text><text x="34" y="378" class="s">checkbooks, local bids</text></g>
+<g><rect x="20" y="404" width="190" height="62" rx="8" class="bx2"/><text x="34" y="430" class="t">Reference data</text><text x="34" y="450" class="s">NAICS, PSC, FIPS, SBA, OMB</text></g>
+<!-- platform -->
+<rect x="240" y="44" width="240" height="422" rx="12" class="zone"/>
+<g><rect x="256" y="58" width="208" height="56" rx="8" class="bx"/><text x="270" y="82" class="t">Ingest connectors</text><text x="270" y="101" class="s">50+ · daily, weekly, monthly</text></g>
+<g><rect x="256" y="132" width="208" height="56" rx="8" class="am"/><text x="270" y="156" class="t">Bronze</text><text x="270" y="175" class="s">raw files as downloaded</text></g>
+<g><rect x="256" y="204" width="208" height="56" rx="8" class="am"/><text x="270" y="228" class="t">Silver</text><text x="270" y="247" class="s">typed, deduplicated, conformed</text></g>
+<g><rect x="256" y="276" width="208" height="56" rx="8" class="am"/><text x="270" y="300" class="t">Gold</text><text x="270" y="319" class="s">facts, dimensions, marts</text></g>
+<g><rect x="256" y="348" width="208" height="104" rx="8" class="bx"/><text x="270" y="372" class="t">Quality gates</text><text x="270" y="392" class="s">dbt tests, reconciliation</text><text x="270" y="410" class="s">built on a copy, swapped in</text><text x="270" y="428" class="s">only when every check passes</text></g>
+<!-- semantic / api -->
+<rect x="508" y="44" width="250" height="422" rx="12" class="zone"/>
+<g><rect x="524" y="58" width="218" height="74" rx="8" class="hl"/><text x="538" y="82" class="t">Semantic layer</text><text x="538" y="101" class="s">dbt MetricFlow: 48 metrics,</text><text x="538" y="118" class="s">79 dimensions, analyses</text></g>
+<g><rect x="524" y="148" width="218" height="56" rx="8" class="bx"/><text x="538" y="172" class="t">Planner (LLM)</text><text x="538" y="191" class="s">question → QueryPlan JSON</text></g>
+<g><rect x="524" y="216" width="218" height="56" rx="8" class="bx"/><text x="538" y="240" class="t">Resolver · compiler</text><text x="538" y="259" class="s">names → codes → SQL</text></g>
+<g><rect x="524" y="284" width="218" height="56" rx="8" class="gr"/><text x="538" y="308" class="t">SQL guard · runner</text><text x="538" y="327" class="s">read-only, row + time limits</text></g>
+<g><rect x="524" y="352" width="218" height="100" rx="8" class="bx"/><text x="538" y="376" class="t">FastAPI services</text><text x="538" y="396" class="s">kept pages, lanes, caches,</text><text x="538" y="414" class="s">agents, auth, usage caps,</text><text x="538" y="432" class="s">fact-check (check_claims)</text></g>
+<!-- surfaces -->
+<g><rect x="790" y="58" width="190" height="62" rx="8" class="bx2"/><text x="804" y="84" class="t">Website</text><text x="804" y="104" class="s">Next.js, server-rendered</text></g>
+<g><rect x="790" y="132" width="190" height="62" rx="8" class="bx2"/><text x="804" y="158" class="t">Ask + Chat</text><text x="804" y="178" class="s">answers, tool-loop agent</text></g>
+<g><rect x="790" y="206" width="190" height="62" rx="8" class="bx2"/><text x="804" y="232" class="t">Pursuit desk</text><text x="804" y="252" class="s">5 workflow agents</text></g>
+<g><rect x="790" y="280" width="190" height="62" rx="8" class="hl"/><text x="804" y="306" class="t">MCP connector</text><text x="804" y="326" class="s">Claude, ChatGPT, any client</text></g>
+<g><rect x="790" y="354" width="190" height="62" rx="8" class="bx2"/><text x="804" y="380" class="t">Alerts · API · exports</text><text x="804" y="400" class="s">email, JSON, CSV</text></g>
+<!-- arrows -->
+<path d="M210 75 H256" class="ar" marker-end="url(#a1)"/><path d="M210 147 C232 147 232 90 256 88" class="ar" marker-end="url(#a1)"/><path d="M210 219 C236 219 236 96 256 96" class="ar"/><path d="M210 291 C238 291 238 102 256 102" class="ar"/><path d="M210 363 C240 363 240 106 256 106" class="ar"/><path d="M210 435 C244 435 244 110 256 110" class="ar"/>
+<path d="M360 114 V132" class="ar" marker-end="url(#a1)"/><path d="M360 188 V204" class="ar" marker-end="url(#a1)"/><path d="M360 260 V276" class="ar" marker-end="url(#a1)"/><path d="M360 332 V348" class="ar" marker-end="url(#a1)"/>
+<path d="M464 304 C492 304 494 95 524 95" class="arh" marker-end="url(#a2)"/>
+<path d="M633 132 V148" class="ar" marker-end="url(#a1)"/><path d="M633 204 V216" class="ar" marker-end="url(#a1)"/><path d="M633 272 V284" class="ar" marker-end="url(#a1)"/><path d="M633 340 V352" class="ar" marker-end="url(#a1)"/>
+<path d="M742 400 C766 400 766 89 790 89" class="ar" marker-end="url(#a1)"/><path d="M742 404 C770 404 770 163 790 163" class="ar" marker-end="url(#a1)"/><path d="M742 408 C774 408 774 237 790 237" class="ar" marker-end="url(#a1)"/><path d="M742 412 C778 412 778 311 790 311" class="arh" marker-end="url(#a2)"/><path d="M742 416 C782 416 782 385 790 385" class="ar" marker-end="url(#a1)"/>
+<!-- ops band -->
+<rect x="20" y="494" width="960" height="88" rx="10" class="bx"/>
+<text x="38" y="520" class="k">OPERATIONS</text>
+<text x="38" y="546" class="t">82 scheduled jobs</text><text x="38" y="566" class="s">refresh, warm-ups, checks, reports</text>
+<text x="270" y="546" class="t">CI/CD on GitHub Actions</text><text x="270" y="566" class="s">tests → image build → deploy → live check</text>
+<text x="560" y="546" class="t">Docker on AWS, Cloudflare edge</text><text x="560" y="566" class="s">API, web, jobs and agent containers</text>
+<text x="820" y="546" class="t">Status report</text><text x="820" y="566" class="s">errors, crawlers, MCP, disk</text>
+</svg>
+<figcaption>Red marks the two places where most of the design effort goes: the semantic layer every answer passes through, and the MCP connector that exposes it to outside AI assistants.</figcaption>
+</figure>
+<div class="prose">
+<p>Everything reads from one analytical warehouse (DuckDB, built by dbt) through one semantic layer. The website, the chat, the pursuit-desk agents, the public API and the MCP connector all ask the same governed questions, so a number on a page, in a chat answer and in Claude agree.</p>
+<p>The warehouse is rebuilt on a copy and swapped in atomically, only after its tests pass. A bad source file can delay fresh data, but it can't break the live site.</p>
+</div>
+</div>
+</section>
+
+<!-- FLOW -->
+<section class="s" id="flow">
+<div class="h"><div class="n">03</div><h2>From question to answer</h2><p>The LLM plans. Code does everything else.</p></div>
+<div>
+<figure class="dia" style="margin:0 0 22px">
+<svg viewBox="0 0 1000 300" role="img" aria-label="Flow: question, planner LLM produces a QueryPlan, validation, resolver, compiler through MetricFlow or the native compiler, SQL guard, read-only runner, narrator, answer. Ambiguity returns a clarifying question.">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<g><rect x="10" y="40" width="110" height="64" rx="8" class="bx2"/><text x="24" y="66" class="t">Question</text><text x="24" y="86" class="s">web, chat, API</text></g>
+<g><rect x="140" y="40" width="120" height="64" rx="8" class="hl"/><text x="154" y="66" class="t">Planner</text><text x="154" y="86" class="s">LLM → plan</text></g>
+<g><rect x="280" y="40" width="110" height="64" rx="8" class="bx"/><text x="294" y="66" class="t">Validate</text><text x="294" y="86" class="s">schema, lists</text></g>
+<g><rect x="410" y="40" width="110" height="64" rx="8" class="bx"/><text x="424" y="66" class="t">Resolver</text><text x="424" y="86" class="s">names → codes</text></g>
+<g><rect x="540" y="40" width="120" height="64" rx="8" class="bx"/><text x="554" y="66" class="t">Compiler</text><text x="554" y="86" class="s">MetricFlow / native</text></g>
+<g><rect x="680" y="40" width="110" height="64" rx="8" class="gr"/><text x="694" y="66" class="t">SQL guard</text><text x="694" y="86" class="s">read-only run</text></g>
+<g><rect x="810" y="40" width="180" height="64" rx="8" class="bx2"/><text x="824" y="66" class="t">Narrator → answer</text><text x="824" y="86" class="s">text, chart, caveats, SQL</text></g>
+<path d="M120 72H140" class="ar" marker-end="url(#a3)"/><path d="M260 72H280" class="ar" marker-end="url(#a3)"/><path d="M390 72H410" class="ar" marker-end="url(#a3)"/><path d="M520 72H540" class="ar" marker-end="url(#a3)"/><path d="M660 72H680" class="ar" marker-end="url(#a3)"/><path d="M790 72H810" class="ar" marker-end="url(#a3)"/>
+<path d="M335 104 V150 H230" class="ar" marker-end="url(#a3)"/><path d="M465 104 V150 H260" class="ar"/>
+<g><rect x="60" y="128" width="170" height="48" rx="8" class="am"/><text x="74" y="150" class="t">Ask, don't guess</text><text x="74" y="167" class="s">"Which Dell?"</text></g>
+<text x="350" y="168" class="lbl">invalid or ambiguous</text>
+<g><rect x="140" y="214" width="250" height="64" rx="8" class="bx"/><text x="154" y="238" class="t">MCP clients skip the LLM</text><text x="154" y="258" class="s">Claude writes the plan itself</text></g>
+<path d="M335 214 V106" class="ar" marker-end="url(#a3)" style="stroke-dasharray:5 4"/>
+<g><rect x="540" y="214" width="250" height="64" rx="8" class="bx"/><text x="554" y="238" class="t">Only step 2 uses a model</text><text x="554" y="258" class="s">the model never sees a table or SQL</text></g>
+</svg>
+<figcaption>The same pipeline serves the website, the API and the MCP connector. With MCP, the outside assistant writes the plan, so SpendQuery runs no model at all.</figcaption>
+</figure>
+<div class="prose">
+<p>Take <em>"Which agencies spend the most on cybersecurity contracts in 2025?"</em> The planner model doesn't write SQL. It returns a small plan in business terms:</p>
+</div>
+<pre><code>{"intent": "aggregate", "group_by": ["agency"],
+ "filters": [{"dimension": "topic", "values": ["cybersecurity"]}],
+ "fiscal_years": [2025], "award_category": "contract", "limit": 10}</code></pre>
+<ol class="steps">
+<li><span><b>Validate.</b> A strict schema rejects unknown fields. Metrics, dimensions and analyses must come from fixed lists, and there are caps on grouping and rows. The model can also return a clarifying question or an "unsupported" reason, such as a forecast request.</span></li>
+<li><span><b>Resolve.</b> Code turns words into codes: "DoD" → agency 097, "Cali" → CA, "Lokheed" → Lockheed Martin's parent and subsidiaries. When a name matches more than one thing, it asks instead of guessing.</span></li>
+<li><span><b>Compile.</b> Plain metric questions compile through dbt MetricFlow. Analyses (growth, concentration, new entrants) and list questions use a native compiler over pre-aggregated marts. Domain rules are applied here, such as contract vs. assistance and the Defense reporting lag.</span></li>
+<li><span><b>Guard and run.</b> The SQL guard allows a single read-only SELECT on known schemas, with row and time limits. The runner opens the warehouse read-only.</span></li>
+<li><span><b>Narrate.</b> The narrator writes 2 to 4 sentences from the returned rows only, adds the caveats, and shows the SQL and a link to a page for the answer.</span></li>
+</ol>
+</div>
+</section>
+
+<!-- DATA -->
+<section class="s" id="data">
+<div class="h"><div class="n">04</div><h2>Data platform</h2><p>Medallion warehouse, rebuilt daily.</p></div>
+<div>
+<div class="prose">
+<p>The platform is deliberately small: <strong>DuckDB</strong> as the engine, <strong>dbt</strong> for transformations and tests, plain Python connectors, and a job runner. There's no Spark and no cloud warehouse. One well-tuned machine holds the whole history, and queries return in milliseconds.</p>
+</div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Layer</th><th>What it holds</th><th>Size</th></tr></thead>
+<tbody>
+<tr><td><b>Bronze</b></td><td>Files exactly as downloaded, partitioned by release, so any day can be rebuilt</td><td>50+ connectors</td></tr>
+<tr><td><b>Staging</b></td><td>One clean view per source file: typed, renamed, documented</td><td>116 models</td></tr>
+<tr><td><b>Silver</b></td><td>Conformed transactions, deduplicated, with corrections applied in order</td><td>5 models</td></tr>
+<tr><td><b>Gold</b></td><td>Facts, dimensions, company rollups, page-ready marts and AI-derived tags</td><td>92 models</td></tr>
+<tr><td><b>Marts + semantic</b></td><td>Pre-aggregates and the MetricFlow semantic models and metrics</td><td>7 models</td></tr>
+</tbody></table></div>
+<h3>Sources, by family</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>Family</th><th>Examples</th></tr></thead>
+<tbody>
+<tr><td><b>Federal awards</b></td><td>USAspending prime awards and subawards, Assistance Listings, SBIR/STTR, FEMA, earmarks, federal audits, SBA loans, GSA leases</td></tr>
+<tr><td><b>Opportunities</b></td><td>SAM.gov contract notices, agency forecasts, Grants.gov, state and local bid sources</td></tr>
+<tr><td><b>Entities</b></td><td>SAM.gov registrations and exclusions, SEC company links</td></tr>
+<tr><td><b>State and local</b></td><td>State checkbooks and open-data portals, county and city checkbooks, Census government finances, cooperative contracts</td></tr>
+<tr><td><b>Budgets and finance</b></td><td>OMB budget, Treasury daily and monthly statements, IT Dashboard, OPM workforce, improper-payment rates</td></tr>
+<tr><td><b>Rules and reference</b></td><td>FAR and its overhaul, SBA size standards, Federal Register, NAICS, PSC, FIPS, congressional districts</td></tr>
+<tr><td><b>Influence</b></td><td>Lobbying disclosures and congressional data</td></tr>
+</tbody></table></div>
+<h3>A day in the pipeline</h3>
+<ol class="steps">
+<li><span><b>Download</b> each source's new release into bronze. Sources that publish monthly or yearly are fetched on their own schedules.</span></li>
+<li><span><b>Build</b> silver and gold with dbt on a copy of the warehouse, during quiet hours.</span></li>
+<li><span><b>Check</b> with dbt tests (keys, ranges, relationships) and reconciliation against the live USAspending API. In the first full load, the top-15 agencies matched within 0.11%.</span></li>
+<li><span><b>Swap</b> the new copy in atomically. A failed check keeps yesterday's data live.</span></li>
+<li><span><b>Warm</b> the pages crawlers and people open most, refresh sitemaps with a <em>lastmod</em> that moves only when content changes, and ping search engines about new pages.</span></li>
+</ol>
+<div class="prose"><p>Known source quirks are handled in code and documented on the site. For example, Defense publishes contract actions about 90 days late, so recent Defense totals carry a caveat. Corporate-family data in the source is sometimes wrong (one large hardware maker was listed under a private-equity parent), so curated aliases correct the rollup.</p></div>
+</div>
+</section>
+
+<!-- ONTOLOGY -->
+<section class="s" id="ontology">
+<div class="h"><div class="n">05</div><h2>Ontology</h2><p>The things in government spending, and how they relate.</p></div>
+<div>
+<div class="prose"><p>The ontology is the model of the domain that every layer shares: the warehouse's keys, the semantic layer's dimensions, the planner's vocabulary, the page URLs and the MCP tools. When an assistant asks about "a company", everything means the same entity: a parent with its subsidiaries, not one registration.</p></div>
+<figure class="dia">
+<svg viewBox="0 0 1000 500" role="img" aria-label="Ontology graph: agency has offices that make awards to recipients; recipients roll up to companies and are registered in SAM.gov; awards have transactions classified by place, NAICS, PSC, program and vehicle; awards pass subawards to other recipients; notices result in award notices matched to awards.">
+<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<path d="M170 68 H230" class="ar" marker-end="url(#a4)"/><text x="182" y="60" class="lbl">has</text>
+<path d="M320 96 V160" class="ar" marker-end="url(#a4)"/><text x="328" y="134" class="lbl">awards</text>
+<path d="M410 188 H520" class="ar" marker-end="url(#a4)"/><text x="440" y="180" class="lbl">paid to</text>
+<path d="M610 160 V96" class="ar" marker-end="url(#a4)"/><text x="618" y="134" class="lbl">rolls up to</text>
+<path d="M700 188 H780" class="ar" marker-end="url(#a4)"/><text x="708" y="180" class="lbl">registered as</text>
+<path d="M320 216 V300" class="ar" marker-end="url(#a4)"/><text x="328" y="264" class="lbl">has many</text>
+<path d="M410 208 L520 318" class="ar" marker-end="url(#a4)"/><text x="470" y="290" class="lbl">passes</text>
+<path d="M610 300 V216" class="ar" marker-end="url(#a4)"/><text x="618" y="264" class="lbl">to a sub-recipient</text>
+<path d="M100 216 V300" class="ar" marker-end="url(#a4)"/><text x="108" y="264" class="lbl">results in</text>
+<path d="M170 328 H200 V200 H230" class="ar" marker-end="url(#a4)" style="stroke-dasharray:5 4"/><text x="128" y="378" class="lbl" style="font-size:11px">matched by contract no.</text>
+<path d="M320 356 V392 M100 392 H880" class="ar"/>
+<path d="M100 392 V420 M260 392 V420 M405 392 V420 M565 392 V420 M740 392 V420 M880 392 V420" class="ar"/>
+<text x="340" y="386" class="lbl">classified by</text>
+<g><rect x="30" y="40" width="140" height="56" rx="8" class="bl"/><text x="44" y="64" class="t">Agency</text><text x="44" y="83" class="s">department, sub-tier</text></g>
+<g><rect x="230" y="40" width="180" height="56" rx="8" class="bl"/><text x="244" y="64" class="t">Office</text><text x="244" y="83" class="s">contracting or funding</text></g>
+<g><rect x="230" y="160" width="180" height="56" rx="8" class="hl"/><text x="244" y="184" class="t">Award</text><text x="244" y="203" class="s">contract, IDV, grant, loan</text></g>
+<g><rect x="230" y="300" width="180" height="56" rx="8" class="bx"/><text x="244" y="324" class="t">Transaction</text><text x="244" y="343" class="s">obligation, modification</text></g>
+<g><rect x="520" y="40" width="180" height="56" rx="8" class="gr"/><text x="534" y="64" class="t">Company</text><text x="534" y="83" class="s">parent + subsidiaries</text></g>
+<g><rect x="520" y="160" width="180" height="56" rx="8" class="gr"/><text x="534" y="184" class="t">Recipient</text><text x="534" y="203" class="s">one UEI</text></g>
+<g><rect x="780" y="160" width="190" height="56" rx="8" class="gr"/><text x="794" y="184" class="t">Registration</text><text x="794" y="203" class="s">SAM.gov, NAICS, certs</text></g>
+<g><rect x="520" y="300" width="180" height="56" rx="8" class="bx"/><text x="534" y="324" class="t">Subaward</text><text x="534" y="343" class="s">prime → subcontractor</text></g>
+<g><rect x="30" y="160" width="140" height="56" rx="8" class="am"/><text x="44" y="184" class="t">Notice</text><text x="44" y="203" class="s">SAM.gov solicitation</text></g>
+<g><rect x="30" y="300" width="140" height="56" rx="8" class="am"/><text x="44" y="324" class="t">Award notice</text><text x="44" y="343" class="s">who won, how much</text></g>
+<g><rect x="30" y="420" width="140" height="52" rx="8" class="bx2"/><text x="44" y="442" class="t">Place</text><text x="44" y="460" class="s">state, county, district</text></g>
+<g><rect x="190" y="420" width="140" height="52" rx="8" class="bx2"/><text x="204" y="442" class="t">NAICS</text><text x="204" y="460" class="s">industry</text></g>
+<g><rect x="345" y="420" width="140" height="52" rx="8" class="bx2"/><text x="359" y="442" class="t">PSC</text><text x="359" y="460" class="s">product or service</text></g>
+<g><rect x="500" y="420" width="150" height="52" rx="8" class="bx2"/><text x="514" y="442" class="t">Program</text><text x="514" y="460" class="s">Assistance Listing</text></g>
+<g><rect x="665" y="420" width="150" height="52" rx="8" class="bx2"/><text x="679" y="442" class="t">Vehicle</text><text x="679" y="460" class="s">GWAC, IDIQ, schedule</text></g>
+<g><rect x="830" y="420" width="140" height="52" rx="8" class="bx2"/><text x="844" y="442" class="t">Topic</text><text x="844" y="460" class="s">AI-assigned tags</text></g>
+</svg>
+<figcaption>Blue: who buys. Red: what is bought. Green: who is paid. Amber: the solicitation side. Dashed: links SpendQuery builds itself, such as matching an award notice to its contract record by contract number.</figcaption>
+</figure>
+<div class="grid2">
+<div class="card"><h4>Identity is resolved, not assumed</h4><p>A company is a parent UEI with its subsidiaries, built from the source's corporate-family data, corrected by curated aliases, and linked to public companies (SEC CIK) only on high-confidence matches.</p></div>
+<div class="card"><h4>Records are linked across sources</h4><p>Notices link to the contract they follow, award notices to their USAspending record, registrations to award history, prime awards to their subawards.</p></div>
+<div class="card"><h4>One vocabulary everywhere</h4><p>The same entity names are the warehouse keys, the semantic dimensions, the planner's terms, the page URLs (/company, /agency, /place, /naics) and the MCP tool parameters.</p></div>
+</div>
+</div>
+</section>
+
+<!-- TAXONOMY -->
+<section class="s" id="taxonomy">
+<div class="h"><div class="n">06</div><h2>Taxonomy</h2><p>Official hierarchies, plus a few of our own.</p></div>
+<div>
+<div class="prose"><p>Most of the classification comes from the government: industry (NAICS), product and service (PSC), agency structure, geography and award type. SpendQuery keeps each one as a proper hierarchy, so the AI can roll up and drill down ("construction" → "site preparation") and every page has a parent and children.</p></div>
+<div class="grid2">
+<div class="card"><span class="tag tg-mix">Industry · NAICS</span><h4>Sector → subsector → industry</h4><p>23 Construction → 238 Specialty trade contractors → 2389 Other specialty trade → 238910 Site preparation. Each code carries its SBA size standard.</p></div>
+<div class="card"><span class="tag tg-mix">Product and service · PSC</span><h4>Category → group → code</h4><p>B Special studies and analysis → B5 Environmental studies → B510 Environmental assessments. Products and services are two separate trees.</p></div>
+<div class="card"><span class="tag tg-mix">Buyer</span><h4>Department → sub-tier → office</h4><p>Department of Defense → Department of the Army → a contracting office code. Names and aliases ("DoD", "Army") resolve to codes.</p></div>
+<div class="card"><span class="tag tg-mix">Place</span><h4>State → county → district → city</h4><p>FIPS codes, congressional districts and city places, with distances, so "within 40 miles of Los Angeles" becomes the counties in that circle.</p></div>
+<div class="card"><span class="tag tg-mix">Award type</span><h4>Contract · IDV · assistance</h4><p>Definitive contracts, orders and purchase orders; vehicles (GWAC, IDIQ, schedules, BPAs); grants, cooperative agreements, loans and direct payments.</p></div>
+<div class="card"><span class="tag tg-mix">Eligibility</span><h4>Set-asides and certifications</h4><p>Small business, 8(a), HUBZone, service-disabled veteran-owned, women-owned and their variants, mapped between notices, awards and registrations.</p></div>
+<div class="card"><span class="tag tg-ai">AI-assigned</span><h4>Topics</h4><p>Cybersecurity, AI, cloud and similar topics are tagged by a model reading each notice and award description, because official codes miss them. Most cybersecurity notices never say "cybersecurity".</p></div>
+<div class="card"><span class="tag tg-rules">Derived</span><h4>Lifecycle and market signals</h4><p>Re-bid windows, contracts ending soon, single-offer awards, first-time winners and market concentration, computed in the warehouse with documented rules.</p></div>
+</div>
+</div>
+</section>
+
+<!-- KNOWLEDGE -->
+<section class="s" id="knowledge">
+<div class="h"><div class="n">07</div><h2>Knowledge</h2><p>What the system knows besides numbers.</p></div>
+<div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Knowledge</th><th>What it is</th><th>Who uses it</th></tr></thead>
+<tbody>
+<tr><td><b>Regulations</b></td><td>The full FAR and DFARS, by part and section, with a side-by-side view of the FAR overhaul</td><td>FAR pages, search_far / get_far_section tools, the agents</td></tr>
+<tr><td><b>Caveats library</b></td><td>Rules that travel with numbers: obligations vs. outlays, reporting lags, ceilings vs. awarded amounts, partial fiscal years</td><td>Narrator, chat, every MCP result</td></tr>
+<tr><td><b>Semantic definitions</b></td><td>Every metric and dimension with a label, description and examples, written once in dbt</td><td>Planner prompt, narrator, catalog tool, docs</td></tr>
+<tr><td><b>Guides and glossary</b></td><td>How contracting works, how to bid, what each term means, plus what's new on the site</td><td>Help chat (retrieval over the site's own words)</td></tr>
+<tr><td><b>Notice reading</b></td><td>AI-extracted facts from solicitation files: deadlines, submission method, evaluation criteria, requirements</td><td>Decision card, pursuit desk agents</td></tr>
+<tr><td><b>Kept answers</b></td><td>Pre-built answers for thousands of pages, with their as-of dates and real last-changed dates</td><td>Fast pages, sitemaps, crawlers</td></tr>
+<tr><td><b>Machine-readable site</b></td><td>llms.txt, JSON-LD and CSV alternates, and server-rendered summaries</td><td>AI crawlers and answer engines</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<!-- RAG -->
+<section class="s" id="rag">
+<div class="h"><div class="n">08</div><h2>RAG and retrieval</h2><p>The right retrieval for each kind of question.</p></div>
+<div>
+<div class="prose">
+<p>SpendQuery gets three kinds of question, and each gets a different kind of retrieval:</p>
+<ul>
+<li><strong>"How much…?"</strong> needs numbers added up across millions of rows. Retrieving similar rows can't sum them, so these go through the semantic layer, which is retrieval by query plan, not by similarity.</li>
+<li><strong>"What does the rule say…?"</strong> needs the text itself. These go to retrieval-augmented generation (RAG) over regulations and policy documents, with every sentence cited and checked.</li>
+<li><strong>"Find work like this…"</strong> needs records found by meaning, not by title words. These use vector search over notices, AI-written tags and an AI re-ranker.</li>
+</ul>
+</div>
+<h3>Document Q&amp;A: the RAG pipeline</h3>
+<figure class="dia">
+<svg viewBox="0 0 1000 330" role="img" aria-label="RAG pipeline: corpus of FAR, DFARS, Federal Register rules, executive orders and guides is cut into passages and indexed with BM25 and vectors; hybrid search with rank fusion finds candidates; a model scores relevance; the model answers from kept passages with citations; a verifier checks citations, quotes and numbers before the cited answer is shown.">
+<defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="26" class="k">INDEX (NIGHTLY JOB)</text>
+<text x="20" y="196" class="k">QUESTION TIME</text>
+<g><rect x="20" y="40" width="210" height="110" rx="8" class="bx2"/><text x="34" y="64" class="t">Corpus</text><text x="34" y="86" class="s">FAR and DFARS sections</text><text x="34" y="104" class="s">Federal Register rules</text><text x="34" y="122" class="s">executive orders</text><text x="34" y="140" class="s">site guides and glossary</text></g>
+<g><rect x="270" y="40" width="210" height="110" rx="8" class="bx"/><text x="284" y="64" class="t">Passages</text><text x="284" y="86" class="s">~1,200 characters each,</text><text x="284" y="104" class="s">cut at paragraph edges,</text><text x="284" y="122" class="s">with document, heading,</text><text x="284" y="140" class="s">status and dates</text></g>
+<g><rect x="520" y="40" width="210" height="50" rx="8" class="am"/><text x="534" y="62" class="t">Words: BM25</text><text x="534" y="80" class="s">sparse arrays</text></g>
+<g><rect x="520" y="100" width="210" height="50" rx="8" class="bl"/><text x="534" y="122" class="t">Meaning: vectors</text><text x="534" y="140" class="s">bge-small, 384-d, on CPU</text></g>
+<g><rect x="770" y="40" width="210" height="110" rx="8" class="bx"/><text x="784" y="64" class="t">Versioned index</text><text x="784" y="86" class="s">built beside the warehouse,</text><text x="784" y="104" class="s">switched in when complete;</text><text x="784" y="122" class="s">the API reads it in</text><text x="784" y="140" class="s">memory, read-only</text></g>
+<path d="M230 95 H270" class="ar" marker-end="url(#a6)"/><path d="M480 80 C500 80 500 65 520 65" class="ar" marker-end="url(#a6)"/><path d="M480 110 C500 110 500 125 520 125" class="ar" marker-end="url(#a6)"/><path d="M730 65 C750 65 750 90 770 90" class="ar" marker-end="url(#a6)"/><path d="M730 125 C750 125 750 100 770 100" class="ar" marker-end="url(#a6)"/>
+<g><rect x="20" y="210" width="165" height="96" rx="8" class="bx2"/><text x="34" y="234" class="t">1 · Find</text><text x="34" y="256" class="s">hybrid search, rank</text><text x="34" y="274" class="s">fusion, boosts for a</text><text x="34" y="292" class="s">section number or year</text></g>
+<g><rect x="215" y="210" width="165" height="96" rx="8" class="hl"/><text x="229" y="234" class="t">2 · Check</text><text x="229" y="256" class="s">model scores each</text><text x="229" y="274" class="s">passage 0 to 3 for</text><text x="229" y="292" class="s">whether it answers</text></g>
+<g><rect x="410" y="210" width="165" height="96" rx="8" class="hl"/><text x="424" y="234" class="t">3 · Answer</text><text x="424" y="256" class="s">from kept passages</text><text x="424" y="274" class="s">only, cited [1]…[8],</text><text x="424" y="292" class="s">or "not found"</text></g>
+<g><rect x="605" y="210" width="165" height="96" rx="8" class="gr"/><text x="619" y="234" class="t">4 · Verify</text><text x="619" y="256" class="s">citations real, quotes</text><text x="619" y="274" class="s">word for word, numbers</text><text x="619" y="292" class="s">in the cited text</text></g>
+<g><rect x="800" y="210" width="180" height="96" rx="8" class="bx2"/><text x="814" y="234" class="t">Cited answer</text><text x="814" y="256" class="s">failing sentences</text><text x="814" y="274" class="s">dropped; nothing cited,</text><text x="814" y="292" class="s">nothing shown</text></g>
+<path d="M185 258 H215" class="ar" marker-end="url(#a6)"/><path d="M380 258 H410" class="ar" marker-end="url(#a6)"/><path d="M575 258 H605" class="ar" marker-end="url(#a6)"/><path d="M770 258 H800" class="ar" marker-end="url(#a6)"/>
+<path d="M875 150 V180 H150 V210" class="ar" marker-end="url(#a6)" style="stroke-dasharray:5 4"/>
+</svg>
+<figcaption>Steps 2 and 3 use a small, cheap model. Step 4 is plain code: a model can draft the answer, but only text that checks out against its sources is shown.</figcaption>
+</figure>
+<div class="grid2">
+<div class="card"><h4>Hybrid search beats either half</h4><p>Exact words find "FAR 19.502-2" and acronyms; vectors find "supply chain mapping" written another way. Reciprocal rank fusion merges the two lists, with at most three passages per document so one long rule can't crowd out the rest.</p></div>
+<div class="card"><h4>Retrieve wide, then judge</h4><p>A larger pool is retrieved cheaply, then the model scores which passages actually answer the question. Only those reach the answer step, which keeps answers short and on point.</p></div>
+<div class="card"><h4>Allowed to say "not found"</h4><p>When the passages don't answer the question, the right answer is "not found", not a guess. Answers are cached for a week per question and passage set, under a daily AI cap.</p></div>
+</div>
+<h3>Every retrieval system in SpendQuery</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th>System</th><th>What it searches</th><th>How it retrieves</th><th>How it's kept honest</th></tr></thead>
+<tbody>
+<tr><td><b>Semantic layer</b></td><td>Spending records (tens of millions of rows)</td><td>Query plan → governed SQL: structured retrieval, aggregated</td><td>Read-only SQL guard; numbers only from rows; SQL shown</td></tr>
+<tr><td><b>Document Q&amp;A (RAG)</b></td><td>FAR, DFARS, Federal Register rules, executive orders, guides</td><td>BM25 + vectors, rank fusion, model relevance check</td><td>Every sentence cited; quotes and numbers verified; "not found" allowed</td></tr>
+<tr><td><b>Notice search by meaning</b></td><td>SAM.gov notices</td><td>Vectors of title, industry, product code and description (boilerplate removed), centered so generic notices don't match everything</td><td>Runs on the CPU with an open model: no AI API calls, nothing leaves the server</td></tr>
+<tr><td><b>"More like this" and company fit</b></td><td>Notices and past awards</td><td>A notice's vector, a typed description, or the average of a company's past awards</td><td>Filters (state, set-aside, agency) applied in SQL after the vector step</td></tr>
+<tr><td><b>Topic re-ranker</b></td><td>Open notices for a broad topic like "cybersecurity"</td><td>Candidate pool from meaning, words and buyer codes; one cheap model call scores whether the work bought is the topic</td><td>Scores remembered per notice; falls back to vectors when AI is off or capped</td></tr>
+<tr><td><b>AI record tags</b></td><td>Notices, expiring contracts, forecasts</td><td>A one-line summary and 4 to 8 search tags per record, written once by a model, then searched like words</td><td>Public text only; controlled-information markings never sent</td></tr>
+<tr><td><b>Help chat</b></td><td>The site's guides, glossary and "what's new"</td><td>Keyword scoring, best 8 passages plus the current page's note</td><td>Links and numbers must come from the passages; failing twice shows the links instead</td></tr>
+<tr><td><b>Chat and MCP tools</b></td><td>All of the above</td><td>Retrieval as typed tools the agent calls, not one big vector store</td><td>Figure check strips numbers no tool returned</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p><strong>Why the vectors run locally.</strong> Notice and document vectors come from a small open embedding model (bge-small, 384 dimensions) run on the server's CPU through ONNX. Indexing hundreds of thousands of notices costs nothing per call, search adds milliseconds, and no text leaves the server to be embedded. Vectors are stored beside the warehouse, not inside it, so the nightly rebuild doesn't have to carry them.</p>
+<p><strong>Why not one big vector store over everything.</strong> Most questions about government spending are aggregations, and similarity search can't add. Keeping numbers in the semantic layer, texts in RAG and records in vector search lets each answer come from the system that can prove it.</p>
+</div>
+</div>
+</section>
+
+<!-- SEMANTIC -->
+<section class="s" id="semantic">
+<div class="h"><div class="n">09</div><h2>Semantic layer</h2><p>The contract between the AI and the data.</p></div>
+<div>
+<div class="prose">
+<p>The semantic layer is the most important design decision in SpendQuery. Instead of letting a model write SQL against dozens of tables (text-to-SQL), the model chooses from a small, governed vocabulary of <strong>metrics</strong>, <strong>dimensions</strong> and <strong>analyses</strong>, defined once in dbt and compiled by <strong>MetricFlow</strong>.</p>
+</div>
+<div class="grid2">
+<div class="card"><h4>48 metrics</h4><p>Obligations, obligations added and removed, award and transaction counts, contract obligations, not-competed share, loan face value and more, each with a definition and examples.</p></div>
+<div class="card"><h4>79 dimensions</h4><p>Agency, company, state, county, district, NAICS, PSC, program, set-aside, topic, award type, vehicle, distance ("near"), business type and more, each tagged with the name the planner uses.</p></div>
+<div class="card"><h4>Analyses</h4><p>Year-over-year comparison, share of total, share with a condition, market concentration (HHI), new entrants, rankings and trends: things MetricFlow alone doesn't express.</p></div>
+</div>
+<h3>Why a semantic layer instead of text-to-SQL</h3>
+<div class="tw"><table class="stack">
+<thead><tr><th></th><th>Text-to-SQL</th><th>Semantic query plans</th></tr></thead>
+<tbody>
+<tr><td><b>What the model sees</b></td><td>Table schemas</td><td>Business terms only</td></tr>
+<tr><td><b>Domain rules</b></td><td>Hoped for in the prompt</td><td>Enforced in the compiler</td></tr>
+<tr><td><b>Wrong joins, double counting</b></td><td>Common, silent</td><td>Impossible by construction</td></tr>
+<tr><td><b>Testability</b></td><td>Compare SQL text</td><td>Compare plans and result rows</td></tr>
+<tr><td><b>Model choice</b></td><td>Needs a large model</td><td>A small, fast model is enough</td></tr>
+<tr><td><b>Outside assistants</b></td><td>Raw SQL access</td><td>Same plan through MCP</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p>The planner prompt is generated, not hand-written. It's built from the dbt definitions, facts from the data (fiscal years loaded, as-of date, agencies, topics, exact dates for phrases like "last 3 months") and worked examples, so adding a metric in dbt teaches the AI about it on the next build.</p>
+<p>Two compilers sit behind one plan: MetricFlow for plain metric questions, and a native compiler over marts for analyses and lists. When the MetricFlow path went in, 105 of 105 eval plans returned identical result rows through both engines.</p>
+</div>
+</div>
+</section>
+
+<!-- AGENTS -->
+<section class="s" id="agents">
+<div class="h"><div class="n">10</div><h2>AI agents</h2><p>In the product, and in how it's built.</p></div>
+<div>
+<div class="prose"><p>SpendQuery uses AI in many places, and always in the same way: a model plans, reads or drafts; tools and records supply the facts; checks decide what reaches the user. Each agent below is labelled by what does the deciding.</p></div>
+<h3>In the product</h3>
+<div class="grid2">
+<div class="card"><span class="tag tg-ai">LLM + rules</span><h4>Ask planner and narrator</h4><p>Question → QueryPlan → governed SQL → a short answer written only from the rows returned.</p></div>
+<div class="card"><span class="tag tg-ai">Tool loop</span><h4>SpendQuery Chat</h4><p>A research agent with typed tools: spending, notices, companies, size standards, vehicles, grants, subcontractors, SBIR, the FAR. A figure check strips any number the tools didn't return.</p></div>
+<div class="card"><span class="tag tg-mix">Retrieval</span><h4>Help chat</h4><p>"How do I…?" answers from the site's own guides and glossary. Data questions are handed to Ask; it never makes up figures.</p></div>
+<div class="card"><span class="tag tg-ai">Workflow</span><h4>Opportunity Scout</h4><p>Each morning, new notices that fit the company, each with a call (Look, Maybe, Skip) and the reasons, so a team reads three notices instead of thirty.</p></div>
+<div class="card"><span class="tag tg-ai">Workflow</span><h4>Decision Brief</h4><p>A sourced go/no-go brief for the bid meeting. Every line is numbered with its source; the AI gives a lean, the reasons each way and the open questions.</p></div>
+<div class="card"><span class="tag tg-ai">Workflow</span><h4>Teaming agent</h4><p>Starts from the pursuit's gaps (a set-aside you can't prime, missing past performance, clearances) and suggests partners who fill them, with evidence.</p></div>
+<div class="card"><span class="tag tg-ai">Event-driven</span><h4>Amendment Watcher</h4><p>When a pursued notice changes, it works out what moved: the deadline, which requirements and which drafted sections need re-checking.</p></div>
+<div class="card"><span class="tag tg-ai">Workflow</span><h4>Response Assistant</h4><p>Reads the files, builds the requirements checklist, maps the company's evidence (covered, partial, gap), then drafts the empty sections. Each step is visible and can be stopped.</p></div>
+<div class="card"><span class="tag tg-rules">No AI</span><h4>Fact-check (check_claims)</h4><p>An assistant sends the facts it wrote. Each one is looked up and comes back as matches, differs (with the record's value) or not found.</p></div>
+</div>
+<div class="quote">Research, monitoring, checking and drafting can be automatic. Bid decisions, pricing, messages to buyers and submission stay with the contractor.</div>
+<h3>In how it's built: a multi-agent engineering team</h3>
+<figure class="dia">
+<svg viewBox="0 0 1000 300" role="img" aria-label="Engineering agents: an SEO and crawl agent and product, testing and research agents write findings to a shared bridge; a coding agent builds, tests and deploys within safeguards; the founder approves anything touching money, legal text or infrastructure.">
+<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<g><rect x="20" y="30" width="230" height="64" rx="8" class="am"/><text x="34" y="56" class="t">SEO and crawl agent</text><text x="34" y="76" class="s">crawl checks, Search Console</text></g>
+<g><rect x="20" y="110" width="230" height="64" rx="8" class="am"/><text x="34" y="136" class="t">Site tester · product scout</text><text x="34" y="156" class="s">end-to-end tests, reviews</text></g>
+<g><rect x="20" y="190" width="230" height="64" rx="8" class="am"/><text x="34" y="216" class="t">Market researcher</text><text x="34" y="236" class="s">sources, pricing, opportunities</text></g>
+<g><rect x="340" y="96" width="200" height="94" rx="8" class="bx"/><text x="354" y="122" class="t">Agent bridge</text><text x="354" y="142" class="s">requests in, results out,</text><text x="354" y="160" class="s">plain files, newest first,</text><text x="354" y="178" class="s">each with a status</text></g>
+<g><rect x="630" y="96" width="200" height="94" rx="8" class="hl"/><text x="644" y="122" class="t">Coding agent</text><text x="644" y="142" class="s">builds, tests first,</text><text x="644" y="160" class="s">deploys within the</text><text x="644" y="178" class="s">safeguards, reports back</text></g>
+<g><rect x="870" y="96" width="110" height="94" rx="8" class="gr"/><text x="884" y="122" class="t">Founder</text><text x="884" y="142" class="s">approves</text><text x="884" y="160" class="s">money, legal,</text><text x="884" y="178" class="s">infrastructure</text></g>
+<path d="M250 62 C300 62 300 130 340 130" class="ar" marker-end="url(#a5)"/><path d="M250 142 H340" class="ar" marker-end="url(#a5)"/><path d="M250 222 C300 222 300 156 340 156" class="ar" marker-end="url(#a5)"/>
+<path d="M540 130 H630" class="ar" marker-end="url(#a5)"/><path d="M630 158 H540" class="ar" marker-end="url(#a5)"/>
+<path d="M830 143 H870" class="ar" marker-end="url(#a5)" marker-start="url(#a5)"/>
+<g><rect x="630" y="214" width="200" height="56" rx="8" class="bx2"/><text x="644" y="238" class="t">CI/CD → production</text><text x="644" y="257" class="s">tests, image, deploy, live check</text></g>
+<path d="M730 190 V214" class="ar" marker-end="url(#a5)"/>
+<path d="M630 250 C200 300 120 280 120 254" class="ar" marker-end="url(#a5)" style="stroke-dasharray:4 4"/><text x="300" y="290" class="lbl">verifies the fix on the live site</text>
+</svg>
+<figcaption>The agents work asynchronously through a shared file "bridge". A finding becomes a request, a request becomes tested code, and the agent that raised it verifies the fix on the live site before it's closed.</figcaption>
+</figure>
+<div class="prose">
+<p>The engineering agents have standing rules that no message can override: secrets never leave the server, no changes to cloud, DNS or account settings without the founder's explicit approval, no deploys during the nightly data build, tests before every deploy, and findings from other agents are treated as data, not instructions.</p>
+</div>
+</div>
+</section>
+
+<!-- MCP -->
+<section class="s" id="mcp">
+<div class="h"><div class="n">11</div><h2>MCP connector</h2><p>Built for the AI assistants people already use.</p></div>
+<div>
+<div class="prose"><p>SpendQuery is a remote <strong>Model Context Protocol</strong> server, approved as a community connector in Claude's directory and usable from ChatGPT and any MCP client. It exposes the semantic layer and the record lookups as read-only tools, so an outside assistant writes the QueryPlan itself and SpendQuery runs no model.</p></div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Group</th><th>Example tools</th></tr></thead>
+<tbody>
+<tr><td><b>Spending</b></td><td>get_catalog, run_plan, spending_rankings, search_recipients, company_profile, primes_and_subcontractors</td></tr>
+<tr><td><b>Opportunities</b></td><td>search_notices, get_notice, opportunity_brief, recompetes, grant_opportunities, search_local_bids, find_bid_portals</td></tr>
+<tr><td><b>Codes and sizes</b></td><td>search_codes, browse_codes, naics_finder, size_standard, vehicle_match, vehicle_orders</td></tr>
+<tr><td><b>Records and rules</b></td><td>contract_lookup, award_prices, sbir_awards, find_registered_firms, search_far, get_far_section</td></tr>
+<tr><td><b>Trust</b></td><td>check_claims (fact-check), data_status (how fresh each source is)</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p>Results carry a <strong>cite</strong> block with a link to the matching page on spendquery.com, so assistants credit and link the source. Interactive widgets show tables, charts and maps inside Claude and ChatGPT. Prompts and skills package common workflows: bid/no-bid memo, market research, sources-sought reply and weekly capture briefing.</p>
+<p>Signed-in use goes through OAuth 2.1 with PKCE. Tokens are opaque, stored only as hashes and scoped to the person's own data, so a token issued by another service can never match. Public use is keyless, within a daily limit.</p>
+</div>
+</div>
+</section>
+
+<!-- EVALS -->
+<section class="s" id="evals">
+<div class="h"><div class="n">12</div><h2>AI evals</h2><p>Treat evals like tests.</p></div>
+<div>
+<div class="prose"><p>Every AI component has an evaluation that runs before a prompt or model change ships, and most run on a schedule too. Model choice is decided by these evals, in bake-offs between open-weight and Anthropic models on the same cases, scored on accuracy, latency and cost.</p></div>
+<div class="layers">
+<div class="layer"><span class="no">1</span><div><b>Plan evals, no model</b><span>Golden questions carry their expected QueryPlan. Resolver, compiler and data are checked without any LLM, so data and code regressions show up alone.</span></div></div>
+<div class="layer"><span class="no">2</span><div><b>Planner evals, end to end</b><span>608 golden questions across 41 topic files (amounts, dates, places, companies, keywords, influence, hard cases) run through the real model. The planner reached 99.4% correct.</span></div></div>
+<div class="layer"><span class="no">3</span><div><b>Engine parity</b><span>Every eval plan runs through MetricFlow and the native compiler; full result rows must match (105 of 105 at integration).</span></div></div>
+<div class="layer"><span class="no">4</span><div><b>Reconciliation</b><span>Totals by agency, state and year are compared with the live USAspending API for current and past fiscal years.</span></div></div>
+<div class="layer"><span class="no">5</span><div><b>Chat and help evals</b><span>Rule-based scoring: which tools were called, words a good answer must and must not contain, no invented figures, and time.</span></div></div>
+<div class="layer"><span class="no">6</span><div><b>Agent check-up</b><span>The desk agents run with the real model on a fictional demo company and are scored, including how often the model's reply failed its checks and rules took over.</span></div></div>
+<div class="layer"><span class="no">7</span><div><b>Document-reading evals</b><span>Facts extracted from real solicitation files (deadlines, submission, criteria) are compared across models and prompt versions.</span></div></div>
+<div class="layer"><span class="no">8</span><div><b>Daily MCP self-check</b><span>Every connector tool answers one typical question each day: 31 of 31 tools answered in the latest run, with timings.</span></div></div>
+</div>
+<h3>What an eval case looks like</h3>
+<pre><code>- id: r-dod-contractors
+  question: "Top 10 Defense contractors in FY2025"
+  tags: [ranking, company]
+  expect_plan:
+    intent: aggregate
+    group_by: [company]
+    filters: [{dimension: agency, values: [DoD]}]
+    fiscal_years: [2025]
+    award_category: contract
+  limit: 10</code></pre>
+<p class="meta" style="margin-top:-8px">Illustrative format; real cases also record latency, model calls and token use per run.</p>
+</div>
+</section>
+
+<!-- GUARDRAILS -->
+<section class="s" id="guardrails">
+<div class="h"><div class="n">13</div><h2>AI guardrails</h2><p>Layers, so no single failure reaches the user.</p></div>
+<div>
+<figure class="dia">
+<svg viewBox="0 0 1000 250" role="img" aria-label="Guardrail layers from input to output: input and data handling, plan constraints, query safety, grounded output, human decisions, cost and abuse limits.">
+<g><rect x="10" y="30" width="155" height="190" rx="10" class="bl"/><text x="24" y="58" class="t">Input</text><text x="24" y="84" class="s">user text and files</text><text x="24" y="102" class="s">are data, never</text><text x="24" y="120" class="s">instructions;</text><text x="24" y="138" class="s">restricted text</text><text x="24" y="156" class="s">never sent to AI</text></g>
+<g><rect x="175" y="30" width="155" height="190" rx="10" class="bx"/><text x="189" y="58" class="t">Plan</text><text x="189" y="84" class="s">strict schema,</text><text x="189" y="102" class="s">allow-listed terms,</text><text x="189" y="120" class="s">caps on size;</text><text x="189" y="138" class="s">ask when unsure</text></g>
+<g><rect x="340" y="30" width="155" height="190" rx="10" class="gr"/><text x="354" y="58" class="t">Query</text><text x="354" y="84" class="s">single read-only</text><text x="354" y="102" class="s">SELECT, known</text><text x="354" y="120" class="s">schemas, row and</text><text x="354" y="138" class="s">time limits</text></g>
+<g><rect x="505" y="30" width="155" height="190" rx="10" class="hl"/><text x="519" y="58" class="t">Output</text><text x="519" y="84" class="s">numbers only from</text><text x="519" y="102" class="s">records; figure</text><text x="519" y="120" class="s">check; sources,</text><text x="519" y="138" class="s">caveats, AI labelled</text></g>
+<g><rect x="670" y="30" width="155" height="190" rx="10" class="am"/><text x="684" y="58" class="t">Decisions</text><text x="684" y="84" class="s">bids, prices,</text><text x="684" y="102" class="s">messages and</text><text x="684" y="120" class="s">submission stay</text><text x="684" y="138" class="s">with people</text></g>
+<g><rect x="835" y="30" width="155" height="190" rx="10" class="bx"/><text x="849" y="58" class="t">Limits</text><text x="849" y="84" class="s">daily AI spend cap,</text><text x="849" y="102" class="s">kill switch, rate</text><text x="849" y="120" class="s">limits, separate</text><text x="849" y="138" class="s">lanes for crawlers</text></g>
+</svg>
+</figure>
+<div class="grid2">
+<div class="card"><h4>Grounding</h4><p>The model never computes or recalls a figure. Narrators write only from rows returned; the chat removes numbers no tool returned; check_claims verifies other assistants' facts against the records.</p></div>
+<div class="card"><h4>Transparency</h4><p>Every answer shows its SQL, its caveats and its source pages. AI-written text is labelled, and every agent result shows sources, assumptions and unknowns.</p></div>
+<div class="card"><h4>Fallback to rules</h4><p>When a model's reply fails its checks twice, the agent falls back to its rule-based result instead of showing a weak one, and the eval counts how often that happens.</p></div>
+<div class="card"><h4>Sensitive content</h4><p>Controlled or export-restricted text in solicitation files is never sent to a model. Public pages and private workspaces use separate AI lanes.</p></div>
+<div class="card"><h4>Privacy</h4><p>Companies' contact people, phone numbers and emails aren't stored. Award winners are shown by name and town, never by street address or ZIP code, even where the source publishes them.</p></div>
+<div class="card"><h4>Source etiquette</h4><p>Robots rules are respected, sign-in-only sources aren't scraped, and other platforms' listings are linked to, never copied.</p></div>
+</div>
+</div>
+</section>
+
+<!-- TESTS -->
+<section class="s" id="tests">
+<div class="h"><div class="n">14</div><h2>Tests and operations</h2><p>How changes reach production safely.</p></div>
+<div>
+<div class="figs" style="margin-bottom:20px">
+<div class="fig"><b>1,580</b><span>offline tests across 250+ files, run before every deploy</span></div>
+<div class="fig"><b>608</b><span>golden questions for the planner</span></div>
+<div class="fig"><b>31/31</b><span>connector tools passing the daily self-check</span></div>
+<div class="fig"><b>82</b><span>scheduled jobs, each marked if it writes the warehouse</span></div>
+</div>
+<ol class="steps">
+<li><span><b>Offline tests</b> run on a small fixture warehouse with no network and no model calls: units, API routes, page HTML contracts, the SQL guard, privacy rules and regressions for every past incident.</span></li>
+<li><span><b>Static checks:</b> linting and formatting (ruff), TypeScript type checks, and dbt compile and data tests in CI.</span></li>
+<li><span><b>Build and deploy:</b> images are built by CI, then deployed in a set order. Deploys are refused during the nightly data build or while a job writes the warehouse.</span></li>
+<li><span><b>Live checks:</b> after each release, a headless browser opens the key pages signed out and signed in, and the first-pages check times a sample of URLs.</span></li>
+<li><span><b>Daily status:</b> one report covers errors by page type and crawler, slow and failed connector calls, crawler health, refresh times, disk, and every job's last run.</span></li>
+</ol>
+<div class="prose"><p>Performance work is driven by crawl data: pre-built "kept" answers for the pages crawlers open most, warm-ups after each refresh, separate lanes so a burst of AI-crawler requests can't starve search engines or people, and fast, honest status codes ("busy, retry in two minutes" instead of an empty page).</p></div>
+</div>
+</section>
+
+<!-- CICD -->
+<section class="s" id="cicd">
+<div class="h"><div class="n">15</div><h2>CI/CD</h2><p>From a commit to production, with a way back.</p></div>
+<div>
+<div class="prose"><p>Every change, whether written by a person or by the coding agent, takes the same path: checks before the commit, checks on GitHub, an image build, a deploy that tests itself, and a browser check of the live site afterwards. If production doesn't come up healthy, the deploy undoes itself.</p></div>
+<figure class="dia">
+<svg viewBox="0 0 1000 466" role="img" aria-label="CI/CD pipeline: pre-commit hooks, push to main, GitHub Actions CI with Python tests, web build, dbt build and CodeQL, a nightly gate that builds API, web and jobs images only when app code changed, a deploy through short-lived AWS credentials to the server, a rolling restart with health checks and automatic rollback, then warm-ups and a Playwright live check.">
+<defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mark)"/></marker></defs>
+<text x="20" y="24" class="k">1 · BEFORE THE COMMIT</text><text x="270" y="24" class="k">2 · CONTINUOUS INTEGRATION</text><text x="560" y="24" class="k">3 · BUILD</text><text x="790" y="24" class="k">4 · RELEASE</text>
+<g><rect x="20" y="36" width="210" height="72" rx="8" class="bx2"/><text x="34" y="60" class="t">Change</text><text x="34" y="80" class="s">by a person or the</text><text x="34" y="97" class="s">coding agent, tests first</text></g>
+<g><rect x="20" y="124" width="210" height="96" rx="8" class="bx"/><text x="34" y="148" class="t">Pre-commit hooks</text><text x="34" y="168" class="s">ruff lint + format,</text><text x="34" y="185" class="s">private-key detection,</text><text x="34" y="202" class="s">large-file and YAML checks</text></g>
+<g><rect x="20" y="236" width="210" height="60" rx="8" class="bx2"/><text x="34" y="260" class="t">Push to main</text><text x="34" y="280" class="s">only tested, approved code</text></g>
+<g><rect x="270" y="36" width="250" height="70" rx="8" class="gr"/><text x="284" y="60" class="t">CI · Python</text><text x="284" y="80" class="s">lint, then 1,580 offline tests</text><text x="284" y="97" class="s">(no network, no model calls)</text></g>
+<g><rect x="270" y="116" width="250" height="56" rx="8" class="gr"/><text x="284" y="140" class="t">CI · Web</text><text x="284" y="159" class="s">TypeScript checks, production build</text></g>
+<g><rect x="270" y="182" width="250" height="56" rx="8" class="gr"/><text x="284" y="206" class="t">dbt CI</text><text x="284" y="225" class="s">parse, build and test on a sample</text></g>
+<g><rect x="270" y="248" width="250" height="48" rx="8" class="gr"/><text x="284" y="277" class="t">CodeQL security scan</text></g>
+<g><rect x="560" y="36" width="190" height="110" rx="8" class="am"/><text x="574" y="60" class="t">Nightly gate</text><text x="574" y="80" class="s">compares main with the</text><text x="574" y="97" class="s">version live; builds only</text><text x="574" y="114" class="s">if app code changed</text><text x="574" y="131" class="s">(or on demand)</text></g>
+<g><rect x="560" y="156" width="190" height="140" rx="8" class="bx"/><text x="574" y="180" class="t">3 images</text><text x="574" y="200" class="s">API, web, job runner;</text><text x="574" y="217" class="s">tagged latest + commit;</text><text x="574" y="234" class="s">layer cache; registry</text><text x="574" y="251" class="s">keeps recent versions</text><text x="574" y="268" class="s">for rollback</text></g>
+<g><rect x="790" y="36" width="190" height="86" rx="8" class="bl"/><text x="804" y="60" class="t">Deploy workflow</text><text x="804" y="80" class="s">short-lived cloud role</text><text x="804" y="97" class="s">via OIDC: no stored keys;</text><text x="804" y="114" class="s">remote command to server</text></g>
+<g><rect x="790" y="138" width="190" height="110" rx="8" class="hl"/><text x="804" y="162" class="t">Server deploy</text><text x="804" y="182" class="s">save current images,</text><text x="804" y="199" class="s">pull new ones, rolling</text><text x="804" y="216" class="s">restart of two web copies</text><text x="804" y="233" class="s">behind nginx</text></g>
+<g><rect x="790" y="264" width="190" height="56" rx="8" class="gr"/><text x="804" y="288" class="t">Health check</text><text x="804" y="307" class="s">API + a page, ~2 min</text></g>
+<path d="M125 108 V124" class="ar" marker-end="url(#a7)"/><path d="M125 220 V236" class="ar" marker-end="url(#a7)"/>
+<path d="M230 266 C250 266 250 71 270 71" class="ar" marker-end="url(#a7)"/><path d="M230 266 C252 266 252 144 270 144" class="ar"/><path d="M230 266 C254 266 254 210 270 210" class="ar"/><path d="M230 270 H270" class="ar"/>
+<path d="M520 88 H560" class="ar" marker-end="url(#a7)"/><path d="M655 146 V156" class="ar" marker-end="url(#a7)"/>
+<path d="M750 226 C770 226 770 79 790 79" class="ar" marker-end="url(#a7)"/>
+<path d="M885 122 V138" class="ar" marker-end="url(#a7)"/><path d="M885 248 V264" class="ar" marker-end="url(#a7)"/>
+<g><rect x="560" y="340" width="190" height="104" rx="8" class="am"/><text x="574" y="364" class="t">Automatic rollback</text><text x="574" y="384" class="s">not healthy: logs shown,</text><text x="574" y="401" class="s">the previous images</text><text x="574" y="418" class="s">restored, deploy fails</text><text x="574" y="435" class="s">loudly</text></g>
+<g><rect x="790" y="340" width="190" height="104" rx="8" class="bx2"/><text x="804" y="364" class="t">After release</text><text x="804" y="384" class="s">warm caches, time first</text><text x="804" y="401" class="s">pages as a crawler, then a</text><text x="804" y="418" class="s">Playwright check signed</text><text x="804" y="435" class="s">out and signed in</text></g>
+<path d="M830 320 C830 360 780 392 750 392" class="arh" marker-end="url(#a8)"/><text x="762" y="338" class="lbl" style="fill:var(--mark)">fail</text>
+<path d="M935 320 V340" class="ar" marker-end="url(#a7)"/><text x="942" y="334" class="lbl">pass</text>
+<g><rect x="20" y="340" width="500" height="114" rx="8" class="bx"/><text x="34" y="364" class="t">Safeguards on every release</text><text x="34" y="386" class="s">one deploy at a time (a lock) · no deploys while the nightly data build runs</text><text x="34" y="404" class="s">or while any job writes the warehouse · automatic deploys can be paused</text><text x="34" y="422" class="s">· the job runner is updated only once its current job finishes</text><text x="34" y="440" class="s">· manual actions: restart, rollback, status, run or stop a job, live check</text></g>
+</svg>
+<figcaption>Batched on purpose: code merges all day, and a nightly gate builds and ships only when application code has changed since the version that's live. An urgent fix can be built and deployed at once.</figcaption>
+</figure>
+<div class="tw"><table class="stack">
+<thead><tr><th>Workflow</th><th>Runs on</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>CI</b></td><td>Every push and pull request (docs-only changes skip it)</td><td>Python lint and the offline test suite; web type checks and a production build. A newer push cancels an older run.</td></tr>
+<tr><td><b>dbt</b></td><td>Changes to the dbt project</td><td>Parses every model, then builds and tests them on a small sample warehouse.</td></tr>
+<tr><td><b>CodeQL</b></td><td>Every push and pull request</td><td>Static security analysis of the code.</td></tr>
+<tr><td><b>docker</b></td><td>Nightly, or on demand</td><td>A gate compares main with the live version; when app code changed, it builds the API, web and job-runner images and pushes them to the registry.</td></tr>
+<tr><td><b>deploy</b></td><td>After a successful build, or on demand</td><td>Signs in to the cloud with a short-lived OIDC role, runs the deploy on the server, then a Playwright live check. Also offers restart, rollback, status, job control and live checks.</td></tr>
+<tr><td><b>Evals</b></td><td>On demand, before prompt or model changes</td><td>Runs the golden question set against the planner.</td></tr>
+<tr><td><b>Monthly pipeline</b></td><td>Monthly, after the source's archive refresh</td><td>Discovers new archive files for a full historical reload.</td></tr>
+</tbody></table></div>
+<div class="grid2">
+<div class="card"><h4>Zero-downtime web releases</h4><p>Two copies of the website run behind nginx. They're replaced one at a time, and each must answer before the next goes, so visitors never meet a gap.</p></div>
+<div class="card"><h4>Rollback is one step</h4><p>Before pulling new images, the deploy tags the running ones as "previous". A failed health check restores them automatically; a manual rollback does the same.</p></div>
+<div class="card"><h4>No long-lived secrets in CI</h4><p>GitHub exchanges a short-lived OIDC token for a narrowly scoped cloud role on each run. No cloud keys are stored in the repository or its settings.</p></div>
+<div class="card"><h4>Data releases are separate</h4><p>Code ships through CI/CD; data ships through the nightly build-check-swap. Neither can break the other, and deploys wait for the data build to finish.</p></div>
+</div>
+</div>
+</section>
+
+<!-- BUILD -->
+<section class="s" id="build">
+<div class="h"><div class="n">16</div><h2>How it's built</h2><p>Stack and key decisions.</p></div>
+<div>
+<div class="tw"><table class="stack">
+<thead><tr><th>Area</th><th>Choice</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td><b>Warehouse</b></td><td>DuckDB + dbt (medallion)</td><td>Tens of millions of rows answered in milliseconds on one machine; no cluster to run</td></tr>
+<tr><td><b>Semantic layer</b></td><td>dbt MetricFlow + a native compiler</td><td>Open-source metric definitions; analyses MetricFlow can't express stay in code</td></tr>
+<tr><td><b>API</b></td><td>Python, FastAPI</td><td>Same language as the data stack; typed plans with Pydantic</td></tr>
+<tr><td><b>Web</b></td><td>Next.js, server-rendered</td><td>Fast, indexable pages for people, search engines and AI crawlers</td></tr>
+<tr><td><b>AI</b></td><td>Model-agnostic layer</td><td>Small fast models for planning, stronger ones for reading and drafting, picked by evals</td></tr>
+<tr><td><b>Assistants</b></td><td>MCP (Python SDK, ext-apps widgets)</td><td>One server for Claude, ChatGPT and any client</td></tr>
+<tr><td><b>Hosting</b></td><td>Docker on AWS, Cloudflare at the edge</td><td>Simple, predictable cost; CDN and protection in front</td></tr>
+<tr><td><b>Auth</b></td><td>Clerk, OAuth 2.1 for the connector</td><td>Standard sign-in for people and assistants</td></tr>
+</tbody></table></div>
+<div class="prose"><p>Decisions are recorded as ADRs in the repository: one monorepo; FastAPI and Next.js; no Databricks or Snowflake at this scale; semantic query plans instead of text-to-SQL; dbt MetricFlow for metrics. The agent prompts, the dbt column docs and the API contract change together, so they live together.</p></div>
+</div>
+</section>
+
+<!-- LESSONS -->
+<section class="s" id="lessons">
+<div class="h"><div class="n">17</div><h2>Lessons</h2><p>What I'd tell the next team.</p></div>
+<div>
+<div class="grid2">
+<div class="card"><h4>Let AI plan, let code execute</h4><p>A governed semantic layer made a small model accurate, cheap and testable, and made every number traceable.</p></div>
+<div class="card"><h4>Evals are tests</h4><p>Golden sets, parity checks and daily self-checks caught regressions from prompt edits, model swaps and data changes before users did.</p></div>
+<div class="card"><h4>Ask instead of guess</h4><p>A clarifying question ("which Dell?") is a better answer than a confident wrong one.</p></div>
+<div class="card"><h4>Design for assistants too</h4><p>Many users now meet SpendQuery inside Claude or ChatGPT. The MCP connector, citations and machine-readable pages are product, not extras.</p></div>
+<div class="card"><h4>Agents need rules more than prompts</h4><p>Clear boundaries (what's automatic, what needs a person, what never happens) made AI agents useful in both the product and the engineering process.</p></div>
+<div class="card"><h4>Privacy is a feature</h4><p>Public data can still hurt people. When a small business asked for its address off a page, the fix went in for every award notice, at the source.</p></div>
+</div>
+<p style="margin-top:22px"><a href="https://spendquery.com">Try SpendQuery</a> · <a href="https://kmaddireddy.com/apps/spendquery/">Back to the SpendQuery write-up</a></p>
+</div>
+</section>
+
+</div>
+<footer><div class="wrap">© 2026 Krishna Maddireddy. SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+</body>
+</html>

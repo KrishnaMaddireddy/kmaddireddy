@@ -23,6 +23,7 @@ const site = app?.url ? app.url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$
         {[role, app && [app.status, app.year && `since ${app.year}`].filter(Boolean).join(', ')].filter(Boolean).join('. ')}
       </p>
       <p class="links">
+        {(app?.links ?? []).filter((l) => l.label && l.url).map((l) => <a href={l.url}>{l.label}</a>)}
         {app?.url && <a href={app.url}>Visit {site}</a>}
         {app?.repo && <a href={app.repo}>GitHub</a>}
       </p>

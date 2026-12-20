@@ -23,6 +23,12 @@
         "Claude",
         "AWS",
         "Cloudflare"
+      ],
+      "links": [
+        {
+          "label": "Architecture deep dive",
+          "url": "/apps/spendquery/architecture/"
+        }
       ]
     },
     {
@@ -44,7 +50,8 @@
         "OpenAI",
         "Gemini",
         "MCP"
-      ]
+      ],
+      "links": []
     },
     {
       "name": "AskEider",
@@ -65,7 +72,8 @@
         "Python",
         "TypeScript",
         "MCP"
-      ]
+      ],
+      "links": []
     },
     {
       "name": "MLCompass",
@@ -86,7 +94,8 @@
         "FastAPI",
         "Docker",
         "LLMs"
-      ]
+      ],
+      "links": []
     },
     {
       "name": "MCP Browser",
@@ -106,7 +115,8 @@
         "Electron",
         "MCP",
         "Ollama"
-      ]
+      ],
+      "links": []
     }
   ]
 }

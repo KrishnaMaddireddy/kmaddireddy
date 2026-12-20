@@ -98,6 +98,14 @@ collections:
               - { label: Summary, name: summary, widget: text, hint: 'Two or three sentences for the card. Put a longer write-up under App write-ups.' }
               - { label: Highlights, name: highlights, widget: list, field: { label: Highlight, name: highlight, widget: string } }
               - { label: Stack, name: stack, widget: list }
+              - label: Extra links
+                name: links
+                widget: list
+                required: false
+                hint: 'Shown on the card, for example Architecture deep dive → /apps/spendquery/architecture/'
+                fields:
+                  - { label: Label, name: label, widget: string }
+                  - { label: URL, name: url, widget: string }
 
       - name: experience
         label: Experience
