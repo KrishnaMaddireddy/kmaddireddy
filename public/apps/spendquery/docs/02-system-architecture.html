@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System architecture · SpendQuery docs</title>
+<meta name="description" content="The components, how data and requests flow between them, and why the system is one warehouse with one semantic layer behind many surfaces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/02-system-architecture">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / System architecture</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture" aria-current=page><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">02 · SpendQuery docs</p><h1>System architecture</h1><p class="lede">The components, how data and requests flow between them, and why the system is one warehouse with one semantic layer behind many surfaces.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#the-big-picture">The big picture</a><a href="#components">Components</a><a href="#runtime-topology">Runtime topology</a><a href="#request-paths">Request paths</a><a href="#separation-of-concerns">Separation of concerns</a></nav>
+<h2 id="the-big-picture">The big picture</h2>
+<figure class="dia">
+<svg viewBox="0 0 1000 600" role="img" aria-label="Architecture: public sources flow through ingest into a DuckDB warehouse built by dbt; a semantic layer and FastAPI API serve the website, chat, pursuit desk agents and the MCP connector.">
+<defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mark)"/></marker></defs>
+<text x="20" y="28" class="k">PUBLIC SOURCES</text>
+<text x="250" y="28" class="k">DATA PLATFORM</text>
+<text x="520" y="28" class="k">SEMANTIC LAYER + API</text>
+<text x="800" y="28" class="k">SURFACES</text>
+<!-- sources -->
+<g><rect x="20" y="44" width="190" height="62" rx="8" class="bx2"/><text x="34" y="70" class="t">USAspending</text><text x="34" y="90" class="s">contracts, grants, loans</text></g>
+<g><rect x="20" y="116" width="190" height="62" rx="8" class="bx2"/><text x="34" y="142" class="t">SAM.gov</text><text x="34" y="162" class="s">notices, registrations</text></g>
+<g><rect x="20" y="188" width="190" height="62" rx="8" class="bx2"/><text x="34" y="214" class="t">Grants.gov · SBIR</text><text x="34" y="234" class="s">opportunities, awards</text></g>
+<g><rect x="20" y="260" width="190" height="62" rx="8" class="bx2"/><text x="34" y="286" class="t">FAR · DFARS</text><text x="34" y="306" class="s">regulations text</text></g>
+<g><rect x="20" y="332" width="190" height="62" rx="8" class="bx2"/><text x="34" y="358" class="t">States · counties · cities</text><text x="34" y="378" class="s">checkbooks, local bids</text></g>
+<g><rect x="20" y="404" width="190" height="62" rx="8" class="bx2"/><text x="34" y="430" class="t">Reference data</text><text x="34" y="450" class="s">NAICS, PSC, FIPS, SBA, OMB</text></g>
+<!-- platform -->
+<rect x="240" y="44" width="240" height="422" rx="12" class="zone"/>
+<g><rect x="256" y="58" width="208" height="56" rx="8" class="bx"/><text x="270" y="82" class="t">Ingest connectors</text><text x="270" y="101" class="s">50+ · daily, weekly, monthly</text></g>
+<g><rect x="256" y="132" width="208" height="56" rx="8" class="am"/><text x="270" y="156" class="t">Bronze</text><text x="270" y="175" class="s">raw files as downloaded</text></g>
+<g><rect x="256" y="204" width="208" height="56" rx="8" class="am"/><text x="270" y="228" class="t">Silver</text><text x="270" y="247" class="s">typed, deduplicated, conformed</text></g>
+<g><rect x="256" y="276" width="208" height="56" rx="8" class="am"/><text x="270" y="300" class="t">Gold</text><text x="270" y="319" class="s">facts, dimensions, marts</text></g>
+<g><rect x="256" y="348" width="208" height="104" rx="8" class="bx"/><text x="270" y="372" class="t">Quality gates</text><text x="270" y="392" class="s">dbt tests, reconciliation</text><text x="270" y="410" class="s">built on a copy, swapped in</text><text x="270" y="428" class="s">only when every check passes</text></g>
+<!-- semantic / api -->
+<rect x="508" y="44" width="250" height="422" rx="12" class="zone"/>
+<g><rect x="524" y="58" width="218" height="74" rx="8" class="hl"/><text x="538" y="82" class="t">Semantic layer</text><text x="538" y="101" class="s">dbt MetricFlow: 48 metrics,</text><text x="538" y="118" class="s">79 dimensions, analyses</text></g>
+<g><rect x="524" y="148" width="218" height="56" rx="8" class="bx"/><text x="538" y="172" class="t">Planner (LLM)</text><text x="538" y="191" class="s">question → QueryPlan JSON</text></g>
+<g><rect x="524" y="216" width="218" height="56" rx="8" class="bx"/><text x="538" y="240" class="t">Resolver · compiler</text><text x="538" y="259" class="s">names → codes → SQL</text></g>
+<g><rect x="524" y="284" width="218" height="56" rx="8" class="gr"/><text x="538" y="308" class="t">SQL guard · runner</text><text x="538" y="327" class="s">read-only, row + time limits</text></g>
+<g><rect x="524" y="352" width="218" height="100" rx="8" class="bx"/><text x="538" y="376" class="t">FastAPI services</text><text x="538" y="396" class="s">kept pages, lanes, caches,</text><text x="538" y="414" class="s">agents, auth, usage caps,</text><text x="538" y="432" class="s">fact-check (check_claims)</text></g>
+<!-- surfaces -->
+<g><rect x="790" y="58" width="190" height="62" rx="8" class="bx2"/><text x="804" y="84" class="t">Website</text><text x="804" y="104" class="s">Next.js, server-rendered</text></g>
+<g><rect x="790" y="132" width="190" height="62" rx="8" class="bx2"/><text x="804" y="158" class="t">Ask + Chat</text><text x="804" y="178" class="s">answers, tool-loop agent</text></g>
+<g><rect x="790" y="206" width="190" height="62" rx="8" class="bx2"/><text x="804" y="232" class="t">Pursuit desk</text><text x="804" y="252" class="s">5 workflow agents</text></g>
+<g><rect x="790" y="280" width="190" height="62" rx="8" class="hl"/><text x="804" y="306" class="t">MCP connector</text><text x="804" y="326" class="s">Claude, ChatGPT, any client</text></g>
+<g><rect x="790" y="354" width="190" height="62" rx="8" class="bx2"/><text x="804" y="380" class="t">Alerts · API · exports</text><text x="804" y="400" class="s">email, JSON, CSV</text></g>
+<!-- arrows -->
+<path d="M210 75 H256" class="ar" marker-end="url(#a1)"/><path d="M210 147 C232 147 232 90 256 88" class="ar" marker-end="url(#a1)"/><path d="M210 219 C236 219 236 96 256 96" class="ar"/><path d="M210 291 C238 291 238 102 256 102" class="ar"/><path d="M210 363 C240 363 240 106 256 106" class="ar"/><path d="M210 435 C244 435 244 110 256 110" class="ar"/>
+<path d="M360 114 V132" class="ar" marker-end="url(#a1)"/><path d="M360 188 V204" class="ar" marker-end="url(#a1)"/><path d="M360 260 V276" class="ar" marker-end="url(#a1)"/><path d="M360 332 V348" class="ar" marker-end="url(#a1)"/>
+<path d="M464 304 C492 304 494 95 524 95" class="arh" marker-end="url(#a2)"/>
+<path d="M633 132 V148" class="ar" marker-end="url(#a1)"/><path d="M633 204 V216" class="ar" marker-end="url(#a1)"/><path d="M633 272 V284" class="ar" marker-end="url(#a1)"/><path d="M633 340 V352" class="ar" marker-end="url(#a1)"/>
+<path d="M742 400 C766 400 766 89 790 89" class="ar" marker-end="url(#a1)"/><path d="M742 404 C770 404 770 163 790 163" class="ar" marker-end="url(#a1)"/><path d="M742 408 C774 408 774 237 790 237" class="ar" marker-end="url(#a1)"/><path d="M742 412 C778 412 778 311 790 311" class="arh" marker-end="url(#a2)"/><path d="M742 416 C782 416 782 385 790 385" class="ar" marker-end="url(#a1)"/>
+<!-- ops band -->
+<rect x="20" y="494" width="960" height="88" rx="10" class="bx"/>
+<text x="38" y="520" class="k">OPERATIONS</text>
+<text x="38" y="546" class="t">82 scheduled jobs</text><text x="38" y="566" class="s">refresh, warm-ups, checks, reports</text>
+<text x="270" y="546" class="t">CI/CD on GitHub Actions</text><text x="270" y="566" class="s">tests → image build → deploy → live check</text>
+<text x="560" y="546" class="t">Docker on AWS, Cloudflare edge</text><text x="560" y="566" class="s">API, web, jobs and agent containers</text>
+<text x="820" y="546" class="t">Status report</text><text x="820" y="566" class="s">errors, crawlers, MCP, disk</text>
+</svg>
+<figcaption>Red marks the two places where most of the design effort goes: the semantic layer every answer passes through, and the MCP connector that exposes it to outside AI assistants.</figcaption>
+</figure>
+<p>SpendQuery has four layers. Public sources are downloaded by connectors into a <b>data platform</b> that builds an analytical warehouse. A <b>semantic layer</b> defines what can be asked of the warehouse, and an <b>API</b> turns questions into governed queries. Several <b>surfaces</b> (the website, chat, pursuit desk, MCP connector, alerts and exports) all go through that same API.</p>
+<h2 id="components">Components</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Component</th><th>Technology</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td><b>Ingest connectors</b></td><td>Python, DuckDB, HTTP</td><td>Download each source's releases into bronze Parquet, exactly as published</td></tr>
+<tr><td><b>Warehouse</b></td><td>DuckDB, dbt</td><td>Staging → silver → gold → marts; tests; one file swapped in daily</td></tr>
+<tr><td><b>Semantic layer</b></td><td>dbt MetricFlow + native compiler</td><td>The governed vocabulary: metrics, dimensions, analyses</td></tr>
+<tr><td><b>API</b></td><td>Python, FastAPI, Pydantic</td><td>Planner, resolver, compiler, SQL guard, runner, narrator, agents, auth, kept pages</td></tr>
+<tr><td><b>Retrieval</b></td><td>BM25, bge-small vectors (ONNX on CPU)</td><td>Document RAG, notice search by meaning, re-ranking</td></tr>
+<tr><td><b>App database</b></td><td>SQLite locally, Postgres in production</td><td>Accounts, saved searches, pursuits, kept answers, eval results</td></tr>
+<tr><td><b>Website</b></td><td>Next.js, server-rendered</td><td>Pages for people, search engines and AI crawlers</td></tr>
+<tr><td><b>MCP server</b></td><td>MCP Python SDK, ext-apps widgets</td><td>Read-only tools, prompts and widgets for AI assistants</td></tr>
+<tr><td><b>Job runner</b></td><td>Containerized scheduler, 82 jobs</td><td>Refresh, warm-ups, index builds, checks, reports</td></tr>
+<tr><td><b>Delivery</b></td><td>GitHub Actions, Docker, AWS, Cloudflare</td><td>CI, image builds, deploys, edge caching</td></tr>
+</tbody></table></div>
+<h2 id="runtime-topology">Runtime topology</h2>
+<p>Production runs as a small set of containers on one cloud machine behind Cloudflare and nginx:</p>
+<ul>
+<li><b>api</b>: the FastAPI service, which also serves the MCP endpoints;</li>
+<li><b>web</b> and <b>web2</b>: two copies of the Next.js site behind nginx, so one can be replaced while the other serves (see <a href="15-ci-cd">CI/CD</a>);</li>
+<li><b>jobs</b>: the scheduler that runs the 82 jobs, including the nightly warehouse build;</li>
+<li><b>agents</b>: background agent work that shouldn't share a process with requests.</li>
+</ul>
+<p>The warehouse is a single DuckDB file on a shared data volume. The API opens it <b>read-only</b>; only the nightly build writes, and it writes to a copy (see <a href="04-data-platform">Data platform</a>).</p>
+<div class="note tip"><b>Design note</b><p>One machine is a deliberate choice. Tens of millions of rows fit comfortably in DuckDB on a single box, queries return in milliseconds, and there is no cluster to operate. The design keeps a path open to scale out (the serving engine is behind an interface), but it hasn't been needed.</p></div>
+<h2 id="request-paths">Request paths</h2>
+<h3>A question on the website</h3>
+<ol class="steps">
+<li><span>The browser posts the question to the API's streaming ask endpoint.</span></li>
+<li><span>The planner model returns a QueryPlan; the API streams a one-line summary back while it runs.</span></li>
+<li><span>Resolver, compiler, SQL guard and runner produce rows; the narrator writes the answer.</span></li>
+<li><span>The answer, chart spec, rows, caveats and SQL stream to the page, which also gets a permanent URL.</span></li>
+</ol>
+<h3>A data page (company, agency, award)</h3>
+<ol class="steps">
+<li><span>The Next.js server renders the page and asks the API for its data.</span></li>
+<li><span>The API answers from a <b>kept</b> copy when it has a fresh one (milliseconds), otherwise builds it, keeps it and answers.</span></li>
+<li><span>The page goes out as complete HTML, so search engines and AI crawlers see the facts, not a loading spinner.</span></li>
+</ol>
+<h3>A tool call from Claude</h3>
+<ol class="steps">
+<li><span>Claude calls an MCP tool such as <code>run_plan</code> with a plan it wrote itself after reading <code>get_catalog</code>.</span></li>
+<li><span>The API validates the plan and runs the same resolver, compiler and guard as the website.</span></li>
+<li><span>The result goes back as structured content with a <code>cite</code> block linking the matching SpendQuery page.</span></li>
+</ol>
+<h2 id="separation-of-concerns">Separation of concerns</h2>
+<div class="grid2">
+<div class="card"><h4>Data releases vs. code releases</h4><p>Data ships through the nightly build-check-swap; code ships through CI/CD. A bad file can't break the site; a bad deploy can't corrupt data.</p></div>
+<div class="card"><h4>Public vs. private AI lanes</h4><p>Public data (spending, notices, the FAR) and a company's own material (its library, uploads, pursuits) go to separately configured model providers, and the private lane never falls back to the public one.</p></div>
+<div class="card"><h4>Read path vs. write path</h4><p>Everything that serves users reads. The few writes (accounts, pursuits, kept answers) go to the app database, never to the warehouse.</p></div>
+</div>
+<nav class="pn"><a class="prev" href="01-overview"><small>Previous</small>01 · Overview</a><a class="next" href="03-question-to-answer"><small>Next</small>03 · Question to answer</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

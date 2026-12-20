@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overview · SpendQuery docs</title>
+<meta name="description" content="What SpendQuery is, who it serves, the problems it solves, and the one design rule every other page follows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/01-overview">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Overview</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview" aria-current=page><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">01 · SpendQuery docs</p><h1>Overview</h1><p class="lede">What SpendQuery is, who it serves, the problems it solves, and the one design rule every other page follows.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#the-problem">The problem</a><a href="#what-spendquery-does">What SpendQuery does</a><a href="#who-it-s-for">Who it's for</a><a href="#the-surfaces">The surfaces</a><a href="#the-design-rule">The design rule</a><a href="#how-these-docs-are-organized">How these docs are organized</a></nav>
+<h2 id="the-problem">The problem</h2>
+<p>The U.S. government publishes every federal contract, grant, loan and direct payment. USAspending.gov alone adds tens of millions of transaction records a year; SAM.gov publishes every contract notice; Grants.gov every grant opportunity; and hundreds of states, counties and cities publish checkbooks and bids of their own. All of it is public. Very little of it is usable by a normal person.</p>
+<p>To answer "who are the top IT contractors at the VA?" from the raw files you need to know that "the VA" is agency code 036, that IT work hides under a dozen NAICS and PSC codes, that the federal fiscal year starts on October 1, that amounts are <i>obligations</i> (money committed) rather than <i>outlays</i> (money paid), that Defense reports contracts about 90 days late, and that "Lockheed Martin" is dozens of registrations rolled up under parent companies that the source itself sometimes gets wrong.</p>
+<h2 id="what-spendquery-does">What SpendQuery does</h2>
+<p>SpendQuery turns those sources into answers. A person, or an AI assistant acting for one, asks in plain English and gets:</p>
+<ul>
+<li><b>a short answer</b> in two to four sentences, written only from the numbers that came back;</li>
+<li><b>a chart or table</b> with the rows behind it, downloadable as CSV;</li>
+<li><b>the caveats that matter</b> for that question, such as partial fiscal years or reporting lags;</li>
+<li><b>the SQL</b> that produced every number, and a permanent page for the answer.</li>
+</ul>
+<div class="kv"><div><b>40M+</b><span>federal prime-award transactions, FY2023 to today</span></div><div><b>50+</b><span>source connectors</span></div><div><b>220+</b><span>dbt models</span></div><div><b>48 · 79</b><span>governed metrics · dimensions</span></div><div><b>30+</b><span>MCP tools</span></div><div><b>1,580</b><span>offline tests</span></div></div>
+<h2 id="who-it-s-for">Who it's for</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Reader</th><th>Typical questions</th><th>Where they use it</th></tr></thead><tbody>
+<tr><td><b>Small and mid-size contractors</b></td><td>What's open in my industry near me? Who holds the contract that's ending? Am I small for this NAICS code?</td><td>Website, pursuit desk, bid alerts</td></tr>
+<tr><td><b>Business developers and capture teams</b></td><td>Which agencies buy what we sell? Who are the incumbents and their prices? Bid or no-bid?</td><td>Pursuit desk agents, briefs, MCP in Claude</td></tr>
+<tr><td><b>Analysts and journalists</b></td><td>How did spending on X change? Which companies grew fastest? Where does a program's money go?</td><td>Ask, Chat, data pages, exports</td></tr>
+<tr><td><b>AI assistants</b></td><td>Anything above, on someone's behalf</td><td>MCP connector (Claude, ChatGPT, any client)</td></tr>
+</tbody></table></div>
+<h2 id="the-surfaces">The surfaces</h2>
+<div class="grid2">
+<div class="card"><h4>Ask</h4><p>A question box on every page. The answer comes from the semantic layer with chart, table, caveats and SQL. See <a href="03-question-to-answer">Question to answer</a>.</p></div>
+<div class="card"><h4>Chat</h4><p>A research agent that calls SpendQuery's tools in a loop and writes a cited answer. See <a href="10-ai-agents">AI agents</a>.</p></div>
+<div class="card"><h4>Data pages</h4><p>Thousands of server-rendered pages: companies, agencies, places, industries, vehicles, programs, awards, notices and FAR sections.</p></div>
+<div class="card"><h4>Pursuit desk</h4><p>A workspace for winning contracts, with agents that scout, brief, find partners, watch amendments and draft responses.</p></div>
+<div class="card"><h4>MCP connector</h4><p>The same capabilities as read-only tools inside Claude and ChatGPT. See <a href="11-mcp-connector">MCP connector</a>.</p></div>
+<div class="card"><h4>Alerts, API, exports</h4><p>Saved searches by email, a JSON API with keys, and CSV downloads of every list.</p></div>
+</div>
+<h2 id="the-design-rule">The design rule</h2>
+<p>One rule shapes everything in these docs: <b>let AI plan and interpret, let code compute.</b> A language model is good at understanding "how much did the Pentagon shell out in FY25" and bad at arithmetic over 40 million rows. So the model's job ends at a structured plan; deterministic, tested code does the lookups, the joins, the sums and the checks. Every number a user sees comes from a database query, and every sentence an AI writes about numbers is checked against the numbers it was given.</p>
+<div class="note why"><b>Why</b><p>When an answer is wrong, a plan-based system tells you where: the plan was wrong (an eval catches it), the resolver picked the wrong code (a test catches it) or the data is off (reconciliation catches it). Text-to-SQL failures are much harder to localize.</p></div>
+<h2 id="how-these-docs-are-organized">How these docs are organized</h2>
+<ol>
+<li><b>Start here:</b> this overview, the <a href="02-system-architecture">system architecture</a> and the <a href="03-question-to-answer">question-to-answer flow</a>.</li>
+<li><b>Data:</b> the <a href="04-data-platform">data platform</a>, the <a href="05-ontology">ontology</a>, the <a href="06-taxonomy">taxonomy</a> and the <a href="07-knowledge">knowledge</a> the system holds.</li>
+<li><b>AI:</b> <a href="08-rag-and-retrieval">RAG and retrieval</a>, the <a href="09-semantic-layer">semantic layer</a>, <a href="10-ai-agents">AI agents</a>, the <a href="11-mcp-connector">MCP connector</a>, <a href="12-ai-evals">evals</a> and <a href="13-ai-guardrails">guardrails</a>.</li>
+<li><b>Engineering:</b> <a href="14-tests-and-operations">tests and operations</a>, <a href="15-ci-cd">CI/CD</a>, <a href="16-stack-and-decisions">stack and decisions</a> and <a href="17-lessons">lessons</a>.</li>
+</ol>
+<p class="meta">Code on these pages is real, from the SpendQuery codebase, trimmed for reading. Rate limits, crawler defenses, admin paths and infrastructure identifiers are deliberately left out.</p>
+<nav class="pn"><a class="prev" href="./"><small>Back</small>All topics</a><a class="next" href="02-system-architecture"><small>Next</small>02 · System architecture</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

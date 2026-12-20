@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>From question to answer · SpendQuery docs</title>
+<meta name="description" content="A step-by-step walk through the ask pipeline: planner, plan validation, resolver, compiler, SQL guard, runner and narrator, with the real code at each step.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/03-question-to-answer">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Question to answer</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer" aria-current=page><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">03 · SpendQuery docs</p><h1>From question to answer</h1><p class="lede">A step-by-step walk through the ask pipeline: planner, plan validation, resolver, compiler, SQL guard, runner and narrator, with the real code at each step.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#the-pipeline">The pipeline</a><a href="#step-1-the-system-prompt">Step 1: the system prompt</a><a href="#step-2-the-planner">Step 2: the planner</a><a href="#step-3-validation">Step 3: validation</a><a href="#step-4-the-resolver">Step 4: the resolver</a><a href="#step-5-the-compiler">Step 5: the compiler</a><a href="#step-6-the-sql-guard-and-the-runner">Step 6: the SQL guard and the runner</a><a href="#step-7-the-narrator">Step 7: the narrator</a><a href="#follow-ups-and-clarifications">Follow-ups and clarifications</a><a href="#latency-budget">Latency budget</a></nav>
+<h2 id="the-pipeline">The pipeline</h2>
+<figure class="dia">
+<svg viewBox="0 0 1000 300" role="img" aria-label="Flow: question, planner LLM produces a QueryPlan, validation, resolver, compiler through MetricFlow or the native compiler, SQL guard, read-only runner, narrator, answer. Ambiguity returns a clarifying question.">
+<defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<g><rect x="10" y="40" width="110" height="64" rx="8" class="bx2"/><text x="24" y="66" class="t">Question</text><text x="24" y="86" class="s">web, chat, API</text></g>
+<g><rect x="140" y="40" width="120" height="64" rx="8" class="hl"/><text x="154" y="66" class="t">Planner</text><text x="154" y="86" class="s">LLM → plan</text></g>
+<g><rect x="280" y="40" width="110" height="64" rx="8" class="bx"/><text x="294" y="66" class="t">Validate</text><text x="294" y="86" class="s">schema, lists</text></g>
+<g><rect x="410" y="40" width="110" height="64" rx="8" class="bx"/><text x="424" y="66" class="t">Resolver</text><text x="424" y="86" class="s">names → codes</text></g>
+<g><rect x="540" y="40" width="120" height="64" rx="8" class="bx"/><text x="554" y="66" class="t">Compiler</text><text x="554" y="86" class="s">MetricFlow / native</text></g>
+<g><rect x="680" y="40" width="110" height="64" rx="8" class="gr"/><text x="694" y="66" class="t">SQL guard</text><text x="694" y="86" class="s">read-only run</text></g>
+<g><rect x="810" y="40" width="180" height="64" rx="8" class="bx2"/><text x="824" y="66" class="t">Narrator → answer</text><text x="824" y="86" class="s">text, chart, caveats, SQL</text></g>
+<path d="M120 72H140" class="ar" marker-end="url(#a3)"/><path d="M260 72H280" class="ar" marker-end="url(#a3)"/><path d="M390 72H410" class="ar" marker-end="url(#a3)"/><path d="M520 72H540" class="ar" marker-end="url(#a3)"/><path d="M660 72H680" class="ar" marker-end="url(#a3)"/><path d="M790 72H810" class="ar" marker-end="url(#a3)"/>
+<path d="M335 104 V150 H230" class="ar" marker-end="url(#a3)"/><path d="M465 104 V150 H260" class="ar"/>
+<g><rect x="60" y="128" width="170" height="48" rx="8" class="am"/><text x="74" y="150" class="t">Ask, don't guess</text><text x="74" y="167" class="s">"Which Dell?"</text></g>
+<text x="350" y="168" class="lbl">invalid or ambiguous</text>
+<g><rect x="140" y="214" width="250" height="64" rx="8" class="bx"/><text x="154" y="238" class="t">MCP clients skip the LLM</text><text x="154" y="258" class="s">Claude writes the plan itself</text></g>
+<path d="M335 214 V106" class="ar" marker-end="url(#a3)" style="stroke-dasharray:5 4"/>
+<g><rect x="540" y="214" width="250" height="64" rx="8" class="bx"/><text x="554" y="238" class="t">Only step 2 uses a model</text><text x="554" y="258" class="s">the model never sees a table or SQL</text></g>
+</svg>
+<figcaption>The same pipeline serves the website, the API and the MCP connector. With MCP, the outside assistant writes the plan, so SpendQuery runs no model at all.</figcaption>
+</figure>
+<p>Only one step uses a language model. Everything after the plan is deterministic, tested code. We'll follow one question all the way through:</p>
+<p class="quote">"Which agencies spend the most on cybersecurity contracts in 2025?"</p>
+<h2 id="step-1-the-system-prompt">Step 1: the system prompt</h2>
+<p>The planner's system prompt isn't hand-written. A build step assembles it from three sources so it can never drift from the data:</p>
+<ul>
+<li>the <b>dbt semantic definitions</b>: every metric and dimension with its label, description and examples (see <a href="09-semantic-layer">Semantic layer</a>);</li>
+<li><b>facts from the warehouse</b>: fiscal years loaded, the as-of date, agency names and topics, and the exact dates behind phrases like "last 3 months";</li>
+<li>the <b>QueryPlan JSON schema</b> and a set of worked examples.</li>
+</ul>
+<p>The result is about 26,000 characters with a version hash. It's identical for every question, so providers can cache it; each request only adds the question.</p>
+<h2 id="step-2-the-planner">Step 2: the planner</h2>
+<p>The planner sends the prompt and the question to the configured model in JSON mode and validates what comes back. The loop is defensive about the ways real models fail: empty replies, truncated JSON, valid JSON that breaks the schema.</p>
+<div class="code"><div class="codecap"><span>semantic/planner.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def plan_question(question, previous_plan=None, client=None, system=None, ...) -&gt; QueryPlan:
+    client = client or LLMClient()
+    system = system or load_system_prompt()
+    messages = [{"role": "user", "content": user_message(question, previous_plan, ...)}]
+    json_mode = True
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        reply = client.complete(system, messages, json_mode=json_mode, max_tokens=MAX_TOKENS)
+        if not reply.text.strip():
+            # some OpenAI-compatible models occasionally emit only whitespace in JSON mode:
+            # retry without it (the prompt already demands JSON and we extract it)
+            json_mode = False
+            continue
+        raw = _extract_json(reply.text)
+        try:
+            json.loads(raw)
+        except ValueError:
+            # not JSON at all, or cut off mid-object: ask again from scratch
+            json_mode = False
+            continue
+        try:
+            return open_by_default(QueryPlan.model_validate_json(raw), question)
+        except ValidationError as e:
+            ...  # the validation error goes back to the model once, as a correction</code></pre></div>
+<p>For our question the model returns:</p>
+<div class="code"><div class="codecap"><span>QueryPlan</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-json">{"intent": "aggregate", "group_by": ["agency"],
+ "filters": [{"dimension": "topic", "values": ["cybersecurity"]}],
+ "fiscal_years": [2025], "award_category": "contract", "limit": 10}</code></pre></div>
+<h2 id="step-3-validation">Step 3: validation</h2>
+<p>The plan is a Pydantic model with <code>extra="forbid"</code>: an invented field is an error, not something silently ignored. Metrics, dimensions and analyses are <code>Literal</code> types generated from the semantic layer, so the model can only name things that exist.</p>
+<div class="code"><div class="codecap"><span>semantic/plan.py (abridged)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">class Filter(BaseModel):
+    """Restrict to rows matching any of `values`. Values are what the user said, e.g.
+    "Department of Defense", "DoD", "Virginia", "Lockheed", "541512", "cybersecurity"."""
+    model_config = ConfigDict(extra="forbid")
+    dimension: FilterDimension
+    values: list[str] = Field(min_length=1, max_length=20)
+
+
+class QueryPlan(BaseModel):
+    """A question expressed in business terms. Our code turns it into SQL."""
+    model_config = ConfigDict(extra="forbid")
+
+    intent: Literal["aggregate", "list", "clarify", "unsupported"]
+    metric: Metric = "obligations"
+    extra_metrics: list[Metric] = Field(default_factory=list, max_length=3)
+    group_by: list[Dimension] = Field(default_factory=list, max_length=3)
+    filters: list[Filter] = Field(default_factory=list, max_length=8)
+    fiscal_years: list[int] = []          # empty = all loaded years
+    award_category: Literal["contract", "assistance"] | None = None
+    analysis: Analysis = "none"           # compare, share, hhi, new entrants ...
+    limit: int = Field(default=10, ge=1, le=100)
+    clarification_question: str | None = None
+    unsupported_reason: str | None = None
+    ...</code></pre></div>
+<p>Validators also repair common, harmless model habits before validation. For example, "listed companies" written as a filter becomes the <code>public_company</code> breakdown it was meant to be. Two intents short-circuit the pipeline: <code>clarify</code> returns one question to the user, and <code>unsupported</code> explains what the data can't answer (a forecast, for example).</p>
+<h2 id="step-4-the-resolver">Step 4: the resolver</h2>
+<p>The resolver turns what the user said into warehouse codes with plain database lookups; no model is involved. It handles aliases ("DoD", "the Pentagon"), typos ("Lockhead"), places ("Cali", "Cook County"), codes and words ("541512", "shipbuilding"), and companies.</p>
+<p>Company names are the hard case. Names are normalized the same way in Python and in dbt (a Python "twin" of a dbt macro), and when one name matches several entities the resolver merges spellings of the same institution, then requires the biggest to hold most of the money. Otherwise it asks.</p>
+<div class="code"><div class="codecap"><span>semantic/resolver.py</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def company_key(s: str) -&gt; str:
+    """Python twin of the dbt macro company_name_key."""
+    s = re.sub(r"[^A-Z0-9 ]", " ", s.upper())
+    s = re.sub(r"\b(THE|INC|INCORPORATED|CORP|CORPORATION|CO|COMPANY|LLC|L L C|LTD|LIMITED|PLC|"
+               r"HOLDINGS?|GROUP|LP|L P|NV|N V|SA|S A|AG|SE|DE|NEW)\b", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def pick_entity(rows, said: str):
+    """rows: (code, name, total) ranked by total. Returns (codes, label) or None if ambiguous.
+    An exact name match wins; otherwise spellings of one entity are merged and the biggest
+    entity must hold &gt;= 80% of the money."""
+    exact = [r for r in rows
+             if company_key(r[1]) == company_key(said) or r[0] == said.strip().upper()]
+    if exact:  # every registration under that exact name
+        return list(dict.fromkeys(r[0] for r in exact)), exact[0][1]
+    groups: dict[frozenset, list] = {}
+    for r in rows:
+        groups.setdefault(entity_key(r[1]), []).append(r)
+    ranked = sorted(groups.values(), key=lambda g: -sum(abs(x[2] or 0) for x in g))
+    total = sum(abs(r[2] or 0) for r in rows) or 1
+    top = ranked[0]
+    if len(ranked) &gt; 1 and sum(abs(x[2] or 0) for x in top) / total &lt; 0.8:
+        return None          # ambiguous: the caller asks "which one?"
+    return list(dict.fromkeys(x[0] for x in top)), top[0][1]</code></pre></div>
+<div class="note why"><b>Why</b><p>Asking "which Dell did you mean?" costs the user one click. Guessing wrong costs their trust, and they may never notice.</p></div>
+<h2 id="step-5-the-compiler">Step 5: the compiler</h2>
+<p>The compiler picks one of two paths:</p>
+<ul>
+<li><b>Plain metric questions</b> (totals, rankings, trends, shares) compile through dbt MetricFlow. SpendQuery maps the plan to a MetricFlow query, asks MetricFlow for SQL only, and executes that SQL itself.</li>
+<li><b>Analyses, lists, topics and keywords</b> (year-over-year growth, market concentration, new entrants, award lists) use a native compiler that reads pre-aggregated marts or the fact table.</li>
+</ul>
+<p>Domain rules live here, not in the prompt: contract vs. assistance, the Defense reporting lag, loans counted by subsidy cost, IDV ceilings kept out of totals, and which fiscal years are complete.</p>
+<h2 id="step-6-the-sql-guard-and-the-runner">Step 6: the SQL guard and the runner</h2>
+<p>Every statement, from either compiler, passes through <code>sql_guard</code> before it runs. It parses the SQL with sqlglot and enforces four rules: one statement, read-only, allow-listed tables, a row limit.</p>
+<div class="code"><div class="codecap"><span>packages/sql_guard/__init__.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">_READ_ONLY_ROOTS = (exp.Select, exp.Union, exp.Intersect, exp.Except)
+
+def validate_sql(sql: str, allowed_tables: set[str], *, dialect="duckdb", max_limit=50_000) -&gt; str:
+    """Return a normalized, LIMIT-enforced version of ``sql`` or raise UnsafeSQLError."""
+    statements = [s for s in sqlglot.parse(sql, read=dialect) if s is not None]
+    if len(statements) != 1:
+        raise UnsafeSQLError("Exactly one SQL statement is allowed.")
+    tree = statements[0]
+    if not isinstance(tree, _READ_ONLY_ROOTS):
+        raise UnsafeSQLError("Only read-only SELECT queries are allowed.")
+    for node in tree.walk():
+        if isinstance(node, _FORBIDDEN_NODES):      # Insert, Drop, Copy, Pragma, Set, ...
+            raise UnsafeSQLError(f"Statement type not allowed: {type(node).__name__}.")
+    cte_names = {cte.alias_or_name.lower() for cte in tree.find_all(exp.CTE)}
+    allowed = {t.lower() for t in allowed_tables}
+    for table in tree.find_all(exp.Table):
+        if not isinstance(table.this, exp.Identifier):   # read_parquet(), read_csv() ...
+            raise UnsafeSQLError("Table functions are not allowed; query named tables only.")
+        if table.name.lower() not in cte_names | allowed:
+            raise UnsafeSQLError(f"Unknown or disallowed table: {table.name}.")
+    return _enforce_limit(tree, max_limit).sql(dialect=dialect)</code></pre></div>
+<p>The runner then executes on a <b>read-only</b> warehouse connection with a time budget. Even a bug in the compiler can't write, read files from disk or run away with the server.</p>
+<h2 id="step-7-the-narrator">Step 7: the narrator</h2>
+<p>The narrator writes two to four sentences from the returned rows only. By default it's a template; an optional model can phrase it, but its text goes through the same figure check as the chat: a number that isn't in the rows is removed. The answer then gets its caveats (for 2025: "amounts are obligations, not outlays"; for recent months: "Defense reports about 90 days late"), the SQL, and a link to a permanent page.</p>
+<h2 id="follow-ups-and-clarifications">Follow-ups and clarifications</h2>
+<p>A follow-up ("now just Virginia") is planned with the previous plan as context, so the model edits a plan instead of starting over. A clarification ("which Dell?") is answered by the user and fed back the same way. Both are covered by eval cases (see <a href="12-ai-evals">AI evals</a>).</p>
+<h2 id="latency-budget">Latency budget</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Stage</th><th>Typical time</th></tr></thead><tbody>
+<tr><td>Planner (small, fast model)</td><td>about 1 to 2 seconds</td></tr>
+<tr><td>Resolve, compile, guard</td><td>milliseconds to tens of milliseconds</td></tr>
+<tr><td>Query on the warehouse</td><td>tens of milliseconds on marts; longer on the fact table</td></tr>
+<tr><td>Narration</td><td>instant with the template; under a second with a model</td></tr>
+<tr><td>Cached answer</td><td>well under a second</td></tr>
+</tbody></table></div>
+<nav class="pn"><a class="prev" href="02-system-architecture"><small>Previous</small>02 · System architecture</a><a class="next" href="04-data-platform"><small>Next</small>04 · Data platform</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

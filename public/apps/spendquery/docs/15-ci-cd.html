@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CI/CD · SpendQuery docs</title>
+<meta name="description" content="The path from a commit to production: pre-commit hooks, GitHub Actions CI, the nightly build gate, image builds, keyless deploys, rolling restarts, health checks, automatic rollback and live checks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/15-ci-cd">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / CI/CD</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd" aria-current=page><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">15 · SpendQuery docs</p><h1>CI/CD</h1><p class="lede">The path from a commit to production: pre-commit hooks, GitHub Actions CI, the nightly build gate, image builds, keyless deploys, rolling restarts, health checks, automatic rollback and live checks.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#the-pipeline">The pipeline</a><a href="#1-before-the-commit">1. Before the commit</a><a href="#2-continuous-integration">2. Continuous integration</a><a href="#3-build-a-nightly-gate">3. Build: a nightly gate</a><a href="#4-release">4. Release</a><a href="#manual-operations">Manual operations</a><a href="#safeguards">Safeguards</a><a href="#other-workflows">Other workflows</a></nav>
+<h2 id="the-pipeline">The pipeline</h2>
+<figure class="dia">
+<svg viewBox="0 0 1000 466" role="img" aria-label="CI/CD pipeline: pre-commit hooks, push to main, GitHub Actions CI with Python tests, web build, dbt build and CodeQL, a nightly gate that builds API, web and jobs images only when app code changed, a deploy through short-lived AWS credentials to the server, a rolling restart with health checks and automatic rollback, then warm-ups and a Playwright live check.">
+<defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker><marker id="a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mark)"/></marker></defs>
+<text x="20" y="24" class="k">1 · BEFORE THE COMMIT</text><text x="270" y="24" class="k">2 · CONTINUOUS INTEGRATION</text><text x="560" y="24" class="k">3 · BUILD</text><text x="790" y="24" class="k">4 · RELEASE</text>
+<g><rect x="20" y="36" width="210" height="72" rx="8" class="bx2"/><text x="34" y="60" class="t">Change</text><text x="34" y="80" class="s">by a person or the</text><text x="34" y="97" class="s">coding agent, tests first</text></g>
+<g><rect x="20" y="124" width="210" height="96" rx="8" class="bx"/><text x="34" y="148" class="t">Pre-commit hooks</text><text x="34" y="168" class="s">ruff lint + format,</text><text x="34" y="185" class="s">private-key detection,</text><text x="34" y="202" class="s">large-file and YAML checks</text></g>
+<g><rect x="20" y="236" width="210" height="60" rx="8" class="bx2"/><text x="34" y="260" class="t">Push to main</text><text x="34" y="280" class="s">only tested, approved code</text></g>
+<g><rect x="270" y="36" width="250" height="70" rx="8" class="gr"/><text x="284" y="60" class="t">CI · Python</text><text x="284" y="80" class="s">lint, then 1,580 offline tests</text><text x="284" y="97" class="s">(no network, no model calls)</text></g>
+<g><rect x="270" y="116" width="250" height="56" rx="8" class="gr"/><text x="284" y="140" class="t">CI · Web</text><text x="284" y="159" class="s">TypeScript checks, production build</text></g>
+<g><rect x="270" y="182" width="250" height="56" rx="8" class="gr"/><text x="284" y="206" class="t">dbt CI</text><text x="284" y="225" class="s">parse, build and test on a sample</text></g>
+<g><rect x="270" y="248" width="250" height="48" rx="8" class="gr"/><text x="284" y="277" class="t">CodeQL security scan</text></g>
+<g><rect x="560" y="36" width="190" height="110" rx="8" class="am"/><text x="574" y="60" class="t">Nightly gate</text><text x="574" y="80" class="s">compares main with the</text><text x="574" y="97" class="s">version live; builds only</text><text x="574" y="114" class="s">if app code changed</text><text x="574" y="131" class="s">(or on demand)</text></g>
+<g><rect x="560" y="156" width="190" height="140" rx="8" class="bx"/><text x="574" y="180" class="t">3 images</text><text x="574" y="200" class="s">API, web, job runner;</text><text x="574" y="217" class="s">tagged latest + commit;</text><text x="574" y="234" class="s">layer cache; registry</text><text x="574" y="251" class="s">keeps recent versions</text><text x="574" y="268" class="s">for rollback</text></g>
+<g><rect x="790" y="36" width="190" height="86" rx="8" class="bl"/><text x="804" y="60" class="t">Deploy workflow</text><text x="804" y="80" class="s">short-lived cloud role</text><text x="804" y="97" class="s">via OIDC: no stored keys;</text><text x="804" y="114" class="s">remote command to server</text></g>
+<g><rect x="790" y="138" width="190" height="110" rx="8" class="hl"/><text x="804" y="162" class="t">Server deploy</text><text x="804" y="182" class="s">save current images,</text><text x="804" y="199" class="s">pull new ones, rolling</text><text x="804" y="216" class="s">restart of two web copies</text><text x="804" y="233" class="s">behind nginx</text></g>
+<g><rect x="790" y="264" width="190" height="56" rx="8" class="gr"/><text x="804" y="288" class="t">Health check</text><text x="804" y="307" class="s">API + a page, ~2 min</text></g>
+<path d="M125 108 V124" class="ar" marker-end="url(#a7)"/><path d="M125 220 V236" class="ar" marker-end="url(#a7)"/>
+<path d="M230 266 C250 266 250 71 270 71" class="ar" marker-end="url(#a7)"/><path d="M230 266 C252 266 252 144 270 144" class="ar"/><path d="M230 266 C254 266 254 210 270 210" class="ar"/><path d="M230 270 H270" class="ar"/>
+<path d="M520 88 H560" class="ar" marker-end="url(#a7)"/><path d="M655 146 V156" class="ar" marker-end="url(#a7)"/>
+<path d="M750 226 C770 226 770 79 790 79" class="ar" marker-end="url(#a7)"/>
+<path d="M885 122 V138" class="ar" marker-end="url(#a7)"/><path d="M885 248 V264" class="ar" marker-end="url(#a7)"/>
+<g><rect x="560" y="340" width="190" height="104" rx="8" class="am"/><text x="574" y="364" class="t">Automatic rollback</text><text x="574" y="384" class="s">not healthy: logs shown,</text><text x="574" y="401" class="s">the previous images</text><text x="574" y="418" class="s">restored, deploy fails</text><text x="574" y="435" class="s">loudly</text></g>
+<g><rect x="790" y="340" width="190" height="104" rx="8" class="bx2"/><text x="804" y="364" class="t">After release</text><text x="804" y="384" class="s">warm caches, time first</text><text x="804" y="401" class="s">pages as a crawler, then a</text><text x="804" y="418" class="s">Playwright check signed</text><text x="804" y="435" class="s">out and signed in</text></g>
+<path d="M830 320 C830 360 780 392 750 392" class="arh" marker-end="url(#a8)"/><text x="762" y="338" class="lbl" style="fill:var(--mark)">fail</text>
+<path d="M935 320 V340" class="ar" marker-end="url(#a7)"/><text x="942" y="334" class="lbl">pass</text>
+<g><rect x="20" y="340" width="500" height="114" rx="8" class="bx"/><text x="34" y="364" class="t">Safeguards on every release</text><text x="34" y="386" class="s">one deploy at a time (a lock) · no deploys while the nightly data build runs</text><text x="34" y="404" class="s">or while any job writes the warehouse · automatic deploys can be paused</text><text x="34" y="422" class="s">· the job runner is updated only once its current job finishes</text><text x="34" y="440" class="s">· manual actions: restart, rollback, status, run or stop a job, live check</text></g>
+</svg>
+<figcaption>Batched on purpose: code merges all day, and a nightly gate builds and ships only when application code has changed since the version that's live. An urgent fix can be built and deployed at once.</figcaption>
+</figure>
+<h2 id="1-before-the-commit">1. Before the commit</h2>
+<p>Pre-commit hooks run on every commit: ruff lint and format, trailing whitespace and end-of-file fixes, YAML checks, large-file checks and private-key detection. The coding agent and people use the same hooks.</p>
+<h2 id="2-continuous-integration">2. Continuous integration</h2>
+<p>CI runs on every push and pull request; documentation-only changes skip it, and a newer push cancels an older run of the same branch.</p>
+<div class="code"><div class="codecap"><span>.github/workflows/ci.yml (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-yaml">name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: {python-version: "3.12", enable-cache: true}
+      - run: uv sync --extra embed
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Unit tests
+        run: uv run --extra embed pytest
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: apps/web}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: apps/web/package-lock.json}
+      - run: npm ci
+      - name: Type-check the app and the browser tests
+        run: |
+          npx tsc --noEmit -p .
+          npx tsc --noEmit -p tests
+      - name: Production build
+        if: github.event_name == 'pull_request'
+        run: npm run build</code></pre></div>
+<p>A separate <b>dbt</b> workflow runs when the dbt project changes: it parses every model, then builds and tests them on a sample warehouse. <b>CodeQL</b> runs static security analysis on every push.</p>
+<h2 id="3-build-a-nightly-gate">3. Build: a nightly gate</h2>
+<p>Merges happen all day; images are built once a night, and only when application code changed since the version that's live. The gate asks the live API which commit it runs and diffs against main:</p>
+<div class="code"><div class="codecap"><span>.github/workflows/docker.yml: the gate step</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-bash">live=$(curl -fsS -m 20 "$API/health" | jq -r '.version // empty' || true)
+echo "live: ${live:-unknown} · main: $GITHUB_SHA"
+build=true
+if [ -n "$live" ] &amp;&amp; git cat-file -e "$live^{commit}" 2&gt;/dev/null; then
+  if git diff --quiet "$live" "$GITHUB_SHA" -- apps packages data_platform infra \
+       pyproject.toml uv.lock scripts Makefile; then
+    build=false
+  fi
+fi
+echo "build=$build" &gt;&gt; "$GITHUB_OUTPUT"</code></pre></div>
+<p>When it builds, a matrix job builds three images (API, web, job runner) with layer caching, tags each with <code>latest</code> and the commit, and prunes old versions while keeping enough for rollback. An urgent fix can be built and deployed at once by running the workflow by hand; pull requests that touch Dockerfiles build without deploying, so a broken Dockerfile shows up before merge.</p>
+<h2 id="4-release">4. Release</h2>
+<h3>Keyless access to the cloud</h3>
+<p>The deploy workflow asks GitHub for a short-lived OIDC token and exchanges it for a narrowly scoped cloud role. No cloud keys are stored in the repository or its settings. The workflow then runs the deploy script on the server through the cloud's remote-command service and streams its output into the workflow log.</p>
+<h3>The deploy script</h3>
+<ol class="steps">
+<li><span>Take the deploy lock (one deploy at a time) and pull the repository.</span></li>
+<li><span>Tag the running images as <code>previous</code>, then pull the new ones.</span></li>
+<li><span>Rolling restart: replace the second web copy, wait until it answers, then the first; then the API and agents.</span></li>
+<li><span>Health check: the API's health endpoint and a page, within about two minutes.</span></li>
+<li><span>Pass: prune old images, update the job runner once its current job finishes, warm caches, time the first pages. Fail: show logs and roll back.</span></li>
+</ol>
+<div class="code"><div class="codecap"><span>scripts/deploy.sh (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-bash">deploy)
+  git pull --ff-only
+  retag latest previous              # what's running now becomes "previous"
+  sq pull $SERVICES
+  up_rolling $SERVICES               # web2, then web, each must answer before the next
+  if healthy; then
+    docker image prune -f &gt;/dev/null
+    warm || exit 1                   # caches, then one district and one award page
+    echo "deployed $(git log -1 --format='%h %s')"
+  else
+    show_logs
+    echo "rolling back to the previous images"
+    retag previous latest
+    sq up -d $SERVICES
+    healthy || true
+    exit 1                           # the workflow fails loudly
+  fi
+  ;;</code></pre></div>
+<h3>Live check</h3>
+<p>After a successful deploy, a second job runs Playwright against production: key pages signed out, then signed in with a test account. A failure marks the release red even though the deploy succeeded.</p>
+<h2 id="manual-operations">Manual operations</h2>
+<p>The same deploy workflow can be run by hand for: deploy, restart, rollback, status (the daily report on demand), run or stop a single job, turn the job runner on or off, and a live check. Every action is logged in the workflow history.</p>
+<h2 id="safeguards">Safeguards</h2>
+<div class="grid2">
+<div class="card"><h4>One at a time</h4><p>A lock on the server makes concurrent deploys impossible.</p></div>
+<div class="card"><h4>Data first</h4><p>No deploys while the nightly data build runs or while any job that writes the warehouse is active.</p></div>
+<div class="card"><h4>Pausable</h4><p>Automatic deploys can be paused, so pushes only build images until someone deploys by hand.</p></div>
+<div class="card"><h4>Jobs finish first</h4><p>The job runner is swapped to the new image only once its current job ends.</p></div>
+</div>
+<h2 id="other-workflows">Other workflows</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Workflow</th><th>When</th><th>What</th></tr></thead><tbody>
+<tr><td><b>Evals</b></td><td>On demand</td><td>Runs the golden question set against the planner</td></tr>
+<tr><td><b>Monthly pipeline</b></td><td>Monthly, after the source's archive refresh</td><td>Discovers new archive files for a full historical reload</td></tr>
+</tbody></table></div>
+<nav class="pn"><a class="prev" href="14-tests-and-operations"><small>Previous</small>14 · Tests and operations</a><a class="next" href="16-stack-and-decisions"><small>Next</small>16 · Stack and decisions</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

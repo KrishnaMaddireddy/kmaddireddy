@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knowledge · SpendQuery docs</title>
+<meta name="description" content="Everything SpendQuery knows besides the numbers: regulations, caveats, semantic definitions, guides, notice readings, kept answers and the machine-readable site, and who uses each.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/07-knowledge">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Knowledge</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge" aria-current=page><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">07 · SpendQuery docs</p><h1>Knowledge</h1><p class="lede">Everything SpendQuery knows besides the numbers: regulations, caveats, semantic definitions, guides, notice readings, kept answers and the machine-readable site, and who uses each.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#knowledge-vs-data">Knowledge vs. data</a><a href="#regulations-as-structured-text">Regulations as structured text</a><a href="#caveats-travel-with-numbers">Caveats travel with numbers</a><a href="#definitions-written-once">Definitions written once</a><a href="#notice-readings">Notice readings</a><a href="#kept-answers">Kept answers</a><a href="#the-machine-readable-site">The machine-readable site</a></nav>
+<h2 id="knowledge-vs-data">Knowledge vs. data</h2>
+<p>The warehouse holds <i>data</i>: rows to count and sum. SpendQuery also holds <i>knowledge</i>: text and rules that explain, qualify and connect the data. Knowledge has different needs. It's searched by meaning, quoted, cited and kept in sync with the data it describes.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Knowledge</th><th>Source</th><th>Kept as</th><th>Used by</th></tr></thead><tbody>
+<tr><td><b>Regulations</b></td><td>FAR, DFARS, the FAR overhaul</td><td>Parsed by part and section; passages in the document index</td><td>FAR pages, <code>search_far</code>, document Q&amp;A, agents</td></tr>
+<tr><td><b>Policy documents</b></td><td>Federal Register acquisition rules, executive orders</td><td>Full text, passages in the document index</td><td>Document Q&amp;A</td></tr>
+<tr><td><b>Caveats</b></td><td>Written from source documentation and incidents</td><td>Code next to the rules they qualify</td><td>Narrator, chat, every MCP result</td></tr>
+<tr><td><b>Semantic definitions</b></td><td>dbt YAML</td><td>Manifest JSON shipped with the API</td><td>Planner prompt, narrator, catalog tool</td></tr>
+<tr><td><b>Column documentation</b></td><td>dbt doc blocks</td><td>Generated data dictionary</td><td>Developers, data pages, resale dictionary</td></tr>
+<tr><td><b>Guides and glossary</b></td><td>Written for the site</td><td>Exported help corpus</td><td>Help chat, document Q&amp;A</td></tr>
+<tr><td><b>Notice readings</b></td><td>Solicitation files</td><td>AI-extracted facts per notice, cached</td><td>Decision card, desk agents</td></tr>
+<tr><td><b>Kept answers</b></td><td>The API's own answers</td><td>App database, with as-of and last-changed dates</td><td>Fast pages, sitemaps</td></tr>
+</tbody></table></div>
+<h2 id="regulations-as-structured-text">Regulations as structured text</h2>
+<p>The FAR and DFARS are loaded by part and section, keeping headings, numbering and effective dates. That structure powers the FAR pages (one per part and section), a side-by-side view of the FAR overhaul, the <code>search_far</code> and <code>get_far_section</code> tools, and the document index (each short section is one passage; long ones are cut at paragraph boundaries).</p>
+<h2 id="caveats-travel-with-numbers">Caveats travel with numbers</h2>
+<p>A number without its caveat is a wrong answer waiting to happen. Caveats are attached by code, not left to a model's memory:</p>
+<ul>
+<li><b>Obligations, not outlays:</b> on every spending answer.</li>
+<li><b>Reporting lags:</b> when the question touches recent Defense months.</li>
+<li><b>Partial years:</b> when a fiscal year in the answer isn't complete.</li>
+<li><b>Ceilings vs. awards:</b> when an IDV's notice states a ceiling shared by many winners.</li>
+<li><b>Excluded rows:</b> rankings that leave out payments with no recipient say how much was left out.</li>
+</ul>
+<h2 id="definitions-written-once">Definitions written once</h2>
+<p>Every metric and dimension is defined once in dbt with a label, a description and examples. The same text appears in the planner prompt, the narrator's labels, the <code>get_catalog</code> tool, the developer docs and tooltips on the site. Changing a definition changes all of them on the next build. See <a href="09-semantic-layer">Semantic layer</a>.</p>
+<h2 id="notice-readings">Notice readings</h2>
+<p>Solicitation files (PDFs, Word documents, spreadsheets) are read by a model into structured facts: offers due, questions due, submission channel and address, evaluation criteria, page limits, required forms. The extraction is evaluated across models and prompt versions (see <a href="12-ai-evals">AI evals</a>), cached per file, and never run on files with controlled-information markings.</p>
+<div class="code"><div class="codecap"><span>A notice reading (from an eval run, trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-json">{
+  "summary": "NAVSUP is soliciting quotes for repair parts under a total small business set-aside ...",
+  "offers_due": null,
+  "questions_due": null,
+  "submission": {"channel": "email", "address": null, "how": "Quotes may be submitted via email or NECO ..."},
+  "...": "..."
+}</code></pre></div>
+<h2 id="kept-answers">Kept answers</h2>
+<p>For thousands of pages, SpendQuery keeps the API's own answer in the app database with the date its data was current and the date its content last changed. Pages render from kept answers in milliseconds, and the sitemap's <code>lastmod</code> is the real last-changed date, not the last rebuild, which search engines reward.</p>
+<h2 id="the-machine-readable-site">The machine-readable site</h2>
+<ul>
+<li><b>llms.txt and llms-full.txt</b> describe the site for AI crawlers.</li>
+<li><b>JSON-LD</b> (Dataset, FAQPage, BreadcrumbList) on data pages.</li>
+<li><b>CSV alternates</b> for tables.</li>
+<li><b>Server-rendered summaries</b> so crawlers that don't run JavaScript still get the facts.</li>
+</ul>
+<nav class="pn"><a class="prev" href="06-taxonomy"><small>Previous</small>06 · Taxonomy</a><a class="next" href="08-rag-and-retrieval"><small>Next</small>08 · RAG and retrieval</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

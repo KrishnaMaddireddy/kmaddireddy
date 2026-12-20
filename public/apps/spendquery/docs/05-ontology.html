@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ontology · SpendQuery docs</title>
+<meta name="description" content="The entities of government spending and how they relate: agencies, offices, awards, transactions, recipients, companies, registrations, notices and more, and how identity is resolved across sources.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/05-ontology">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Ontology</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology" aria-current=page><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">05 · SpendQuery docs</p><h1>Ontology</h1><p class="lede">The entities of government spending and how they relate: agencies, offices, awards, transactions, recipients, companies, registrations, notices and more, and how identity is resolved across sources.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#why-an-explicit-ontology">Why an explicit ontology</a><a href="#core-entities">Core entities</a><a href="#identity-resolution-recipients-to-companies">Identity resolution: recipients to companies</a><a href="#cross-source-links">Cross-source links</a><a href="#one-vocabulary-many-uses">One vocabulary, many uses</a></nav>
+<h2 id="why-an-explicit-ontology">Why an explicit ontology</h2>
+<p>An ontology is a shared model of what exists in a domain and how things relate. In SpendQuery the same model is used by the warehouse's keys, the semantic layer's dimensions, the planner's vocabulary, the page URLs and the MCP tool parameters. When a user or an assistant says "company", every layer means the same thing.</p>
+<figure class="dia">
+<svg viewBox="0 0 1000 500" role="img" aria-label="Ontology graph: agency has offices that make awards to recipients; recipients roll up to companies and are registered in SAM.gov; awards have transactions classified by place, NAICS, PSC, program and vehicle; awards pass subawards to other recipients; notices result in award notices matched to awards.">
+<defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<path d="M170 68 H230" class="ar" marker-end="url(#a4)"/><text x="182" y="60" class="lbl">has</text>
+<path d="M320 96 V160" class="ar" marker-end="url(#a4)"/><text x="328" y="134" class="lbl">awards</text>
+<path d="M410 188 H520" class="ar" marker-end="url(#a4)"/><text x="440" y="180" class="lbl">paid to</text>
+<path d="M610 160 V96" class="ar" marker-end="url(#a4)"/><text x="618" y="134" class="lbl">rolls up to</text>
+<path d="M700 188 H780" class="ar" marker-end="url(#a4)"/><text x="708" y="180" class="lbl">registered as</text>
+<path d="M320 216 V300" class="ar" marker-end="url(#a4)"/><text x="328" y="264" class="lbl">has many</text>
+<path d="M410 208 L520 318" class="ar" marker-end="url(#a4)"/><text x="470" y="290" class="lbl">passes</text>
+<path d="M610 300 V216" class="ar" marker-end="url(#a4)"/><text x="618" y="264" class="lbl">to a sub-recipient</text>
+<path d="M100 216 V300" class="ar" marker-end="url(#a4)"/><text x="108" y="264" class="lbl">results in</text>
+<path d="M170 328 H200 V200 H230" class="ar" marker-end="url(#a4)" style="stroke-dasharray:5 4"/><text x="128" y="378" class="lbl" style="font-size:11px">matched by contract no.</text>
+<path d="M320 356 V392 M100 392 H880" class="ar"/>
+<path d="M100 392 V420 M260 392 V420 M405 392 V420 M565 392 V420 M740 392 V420 M880 392 V420" class="ar"/>
+<text x="340" y="386" class="lbl">classified by</text>
+<g><rect x="30" y="40" width="140" height="56" rx="8" class="bl"/><text x="44" y="64" class="t">Agency</text><text x="44" y="83" class="s">department, sub-tier</text></g>
+<g><rect x="230" y="40" width="180" height="56" rx="8" class="bl"/><text x="244" y="64" class="t">Office</text><text x="244" y="83" class="s">contracting or funding</text></g>
+<g><rect x="230" y="160" width="180" height="56" rx="8" class="hl"/><text x="244" y="184" class="t">Award</text><text x="244" y="203" class="s">contract, IDV, grant, loan</text></g>
+<g><rect x="230" y="300" width="180" height="56" rx="8" class="bx"/><text x="244" y="324" class="t">Transaction</text><text x="244" y="343" class="s">obligation, modification</text></g>
+<g><rect x="520" y="40" width="180" height="56" rx="8" class="gr"/><text x="534" y="64" class="t">Company</text><text x="534" y="83" class="s">parent + subsidiaries</text></g>
+<g><rect x="520" y="160" width="180" height="56" rx="8" class="gr"/><text x="534" y="184" class="t">Recipient</text><text x="534" y="203" class="s">one UEI</text></g>
+<g><rect x="780" y="160" width="190" height="56" rx="8" class="gr"/><text x="794" y="184" class="t">Registration</text><text x="794" y="203" class="s">SAM.gov, NAICS, certs</text></g>
+<g><rect x="520" y="300" width="180" height="56" rx="8" class="bx"/><text x="534" y="324" class="t">Subaward</text><text x="534" y="343" class="s">prime → subcontractor</text></g>
+<g><rect x="30" y="160" width="140" height="56" rx="8" class="am"/><text x="44" y="184" class="t">Notice</text><text x="44" y="203" class="s">SAM.gov solicitation</text></g>
+<g><rect x="30" y="300" width="140" height="56" rx="8" class="am"/><text x="44" y="324" class="t">Award notice</text><text x="44" y="343" class="s">who won, how much</text></g>
+<g><rect x="30" y="420" width="140" height="52" rx="8" class="bx2"/><text x="44" y="442" class="t">Place</text><text x="44" y="460" class="s">state, county, district</text></g>
+<g><rect x="190" y="420" width="140" height="52" rx="8" class="bx2"/><text x="204" y="442" class="t">NAICS</text><text x="204" y="460" class="s">industry</text></g>
+<g><rect x="345" y="420" width="140" height="52" rx="8" class="bx2"/><text x="359" y="442" class="t">PSC</text><text x="359" y="460" class="s">product or service</text></g>
+<g><rect x="500" y="420" width="150" height="52" rx="8" class="bx2"/><text x="514" y="442" class="t">Program</text><text x="514" y="460" class="s">Assistance Listing</text></g>
+<g><rect x="665" y="420" width="150" height="52" rx="8" class="bx2"/><text x="679" y="442" class="t">Vehicle</text><text x="679" y="460" class="s">GWAC, IDIQ, schedule</text></g>
+<g><rect x="830" y="420" width="140" height="52" rx="8" class="bx2"/><text x="844" y="442" class="t">Topic</text><text x="844" y="460" class="s">AI-assigned tags</text></g>
+</svg>
+<figcaption>Blue: who buys. Red: what is bought. Green: who is paid. Amber: the solicitation side. Dashed: links SpendQuery builds itself, such as matching an award notice to its contract record by contract number.</figcaption>
+</figure>
+<h2 id="core-entities">Core entities</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Entity</th><th>Identifier</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><b>Agency</b></td><td>Toptier code (097) + sub-tier code</td><td>A department and its bureaus</td></tr>
+<tr><td><b>Office</b></td><td>Office code</td><td>The contracting or funding office that makes awards</td></tr>
+<tr><td><b>Award</b></td><td>Award key (contracts: agency + PIID)</td><td>A contract, IDV, grant, loan or direct payment</td></tr>
+<tr><td><b>Transaction</b></td><td>Transaction key</td><td>One action on an award: the original award or a modification, with its obligation</td></tr>
+<tr><td><b>Recipient</b></td><td>UEI</td><td>One registered legal entity (a subsidiary is its own recipient)</td></tr>
+<tr><td><b>Company</b></td><td>Canonical parent UEI</td><td>A parent with its subsidiaries: what people mean by "Lockheed"</td></tr>
+<tr><td><b>Registration</b></td><td>UEI + CAGE</td><td>A SAM.gov entity registration: NAICS codes, certifications, dates</td></tr>
+<tr><td><b>Subaward</b></td><td>Subaward key</td><td>Money a prime passes to a subcontractor or sub-grantee</td></tr>
+<tr><td><b>Notice</b></td><td>SAM.gov notice id</td><td>A solicitation, sources sought, special notice or award notice</td></tr>
+<tr><td><b>Place</b></td><td>State, county FIPS, district</td><td>Where the work is performed</td></tr>
+<tr><td><b>Program</b></td><td>Assistance Listing number</td><td>The federal assistance program behind a grant or loan</td></tr>
+<tr><td><b>Vehicle</b></td><td>IDV / schedule identifier</td><td>A GWAC, IDIQ or schedule that orders are placed on</td></tr>
+</tbody></table></div>
+<h2 id="identity-resolution-recipients-to-companies">Identity resolution: recipients to companies</h2>
+<p>The single most important relationship in the ontology is <b>recipient → company</b>. Rankings, competitor views and company pages are all about companies, but the source data is about recipients. The rollup is built in dbt in three steps:</p>
+<ol class="steps">
+<li><span><b>Base key:</b> each recipient's <i>current</i> parent, else the recipient itself. (Transactions carry the parent at the time; the source re-parents entities over the years.)</span></li>
+<li><span><b>Listed companies:</b> recipients linked with high confidence to the same SEC-registered company share the base key that carries the most money (a defense prime's units can report two different parents).</span></li>
+<li><span><b>Same-name private parents</b> registered under several UEIs share one key, but only for declared parents, so unrelated small firms with similar names stay apart.</span></li>
+</ol>
+<div class="code"><div class="codecap"><span>dbt: gold/dim_company.sql (excerpt)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-sql">-- Company each recipient rolls up to, for company rankings and filters: one key per company.
+--   1. base key = the recipient's *current* parent (dim_recipient), else the recipient itself.
+--   2. recipients linked to the same listed company (bridge, high confidence) share the base
+--      key that carries the most money for that company.
+--   3. private parents registered under more than one UEI with the same name share the key
+--      that carries the most money. Only declared parents, so same-name small firms stay apart.
+with base as (
+    select recipient_uei, coalesce(recipient_parent_uei, recipient_uei) as base_key
+    from {{ ref('dim_recipient') }}
+),
+listed as (
+    select recipient_uei, cik
+    from {{ ref('bridge_recipient_public_company') }}
+    where confidence = 'high'
+),
+money as (
+    select recipient_uei, sum(abs(obligations)) as amount
+    from {{ ref('agg_spend_by_recipient_year') }}
+    group by 1
+),
+canonical as (
+    select cik, arg_max(base_key, amount) as company_uei
+    from (
+        select l.cik, b.base_key, sum(coalesce(m.amount, 0)) as amount
+        from listed l join base b using (recipient_uei)
+        left join money m using (recipient_uei)
+        group by 1, 2
+    )
+    group by 1
+)
+...</code></pre></div>
+<div class="note warn"><b>Watch out</b><p>Corporate-family data in the source is sometimes simply wrong. Curated alias seeds (kept as data, reviewed like code) override it, and every override is visible in the repository's history.</p></div>
+<h2 id="cross-source-links">Cross-source links</h2>
+<div class="grid2">
+<div class="card"><h4>Notice → award</h4><p>An award notice names a contract number; it's matched to the USAspending record by that number, so a brief can show the real contract once it's published.</p></div>
+<div class="card"><h4>Notice → predecessor</h4><p>A new solicitation is linked to the contract it likely follows (same office, same work, an ending date), which is how incumbents are identified.</p></div>
+<div class="card"><h4>Registration → awards</h4><p>A SAM.gov registration links to award history by UEI, and to award notices whose winner text starts with its legal name.</p></div>
+<div class="card"><h4>Prime → subaward</h4><p>Subawards link primes to subcontractors, giving teaming leads and the "who works for whom" view.</p></div>
+</div>
+<h2 id="one-vocabulary-many-uses">One vocabulary, many uses</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Entity</th><th>Semantic dimension</th><th>Page</th><th>MCP</th></tr></thead><tbody>
+<tr><td>Company</td><td><code>company</code></td><td><code>/company?key=</code></td><td><code>company_profile</code>, <code>search_recipients</code></td></tr>
+<tr><td>Agency</td><td><code>agency</code></td><td><code>/agency?code=</code></td><td><code>run_plan</code> filter</td></tr>
+<tr><td>Place</td><td><code>state</code>, <code>county</code>, <code>near</code></td><td><code>/place?code=</code></td><td><code>run_plan</code>, <code>search_notices(near=)</code></td></tr>
+<tr><td>Industry</td><td><code>naics</code></td><td><code>/naics/&lt;code&gt;</code></td><td><code>browse_codes</code>, <code>naics_finder</code></td></tr>
+<tr><td>Notice</td><td>(list intent)</td><td><code>/brief?notice=</code></td><td><code>get_notice</code>, <code>opportunity_brief</code></td></tr>
+<tr><td>Award</td><td>(list intent)</td><td><code>/award?id=</code></td><td><code>contract_lookup</code></td></tr>
+</tbody></table></div>
+<nav class="pn"><a class="prev" href="04-data-platform"><small>Previous</small>04 · Data platform</a><a class="next" href="06-taxonomy"><small>Next</small>06 · Taxonomy</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taxonomy · SpendQuery docs</title>
+<meta name="description" content="The classification systems SpendQuery uses (NAICS, PSC, agency structure, geography, award types, set-asides) plus its own topics and market signals, and how each is kept as a real hierarchy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/06-taxonomy">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Taxonomy</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy" aria-current=page><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">06 · SpendQuery docs</p><h1>Taxonomy</h1><p class="lede">The classification systems SpendQuery uses (NAICS, PSC, agency structure, geography, award types, set-asides) plus its own topics and market signals, and how each is kept as a real hierarchy.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#official-hierarchies-kept-as-hierarchies">Official hierarchies, kept as hierarchies</a><a href="#codes-with-rules-attached">Codes with rules attached</a><a href="#set-asides-and-certifications">Set-asides and certifications</a><a href="#topics">Topics</a><a href="#derived-classifications">Derived classifications</a></nav>
+<h2 id="official-hierarchies-kept-as-hierarchies">Official hierarchies, kept as hierarchies</h2>
+<p>Most classification in government spending is official. SpendQuery stores each scheme as a proper tree with names at every level, so the planner can roll up ("construction") or drill down ("site preparation"), and every data page has a parent and children for navigation and for search engines.</p>
+<div class="tw"><table class="stack"><thead><tr><th>Scheme</th><th>Levels</th><th>Example path</th></tr></thead><tbody>
+<tr><td><b>NAICS</b> (industry)</td><td>2 → 3 → 4 → 6 digits</td><td>23 Construction → 238 Specialty trade contractors → 2389 → 238910 Site preparation</td></tr>
+<tr><td><b>PSC</b> (product or service)</td><td>Category → group → code</td><td>B Special studies → B5 Environmental studies → B510 Environmental assessments</td></tr>
+<tr><td><b>Agency</b></td><td>Department → sub-tier → office</td><td>Department of Defense → Department of the Army → contracting office</td></tr>
+<tr><td><b>Place</b></td><td>State → county → district → city</td><td>Virginia → Fairfax County → VA-11</td></tr>
+<tr><td><b>Award type</b></td><td>Category → type</td><td>Contract → delivery order; assistance → block grant</td></tr>
+<tr><td><b>Programs</b></td><td>Agency prefix → listing</td><td>93 HHS → 93.778 Medicaid</td></tr>
+</tbody></table></div>
+<h2 id="codes-with-rules-attached">Codes with rules attached</h2>
+<p>Some taxonomies carry rules, and those rules live with the codes:</p>
+<ul>
+<li><b>Size standards:</b> each NAICS code has an SBA size standard in receipts or employees. The <code>size_standard</code> tool answers "am I small?" and also simulates proposed changes, clearly labelled as not in force.</li>
+<li><b>Contract vs. assistance:</b> NAICS and PSC apply only to contracts; programs only to assistance. The compiler enforces this, so "Medicaid contracts" gets a helpful answer instead of zero.</li>
+<li><b>Vehicles:</b> an award number's ninth character tells whether it's an IDV (indefinite delivery vehicle, BPA, basic ordering agreement), whose notice states a ceiling, not money awarded. Ceilings are kept out of totals.</li>
+</ul>
+<h2 id="set-asides-and-certifications">Set-asides and certifications</h2>
+<p>Notices use set-aside codes, awards use business-type flags, and registrations carry certifications. SpendQuery maps all three to one vocabulary (small business, 8(a), HUBZone, service-disabled veteran-owned, women-owned and their variants), so "8(a) contracts in Texas", "open 8(a) notices" and "8(a) firms registered in Texas" are the same filter.</p>
+<h2 id="topics">Topics</h2>
+<p>Official codes miss whole fields. Cybersecurity work is bought under network services, IT support, engineering and a dozen other codes; most cybersecurity notices never use the word. SpendQuery adds topics in two ways:</p>
+<h3>Awards: topics as data</h3>
+<p>32 topics (artificial intelligence, cybersecurity, cloud, drones, quantum, hypersonics, wildfire, broadband, and named programs such as the F-35 or Virginia-class submarines) are defined in a seed file: the product codes, industry codes and programs that belong to each, plus include and exclude patterns for descriptions. A dbt model tags every award from that file.</p>
+<div class="code"><div class="codecap"><span>seeds/ref_topics.csv (abridged)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-csv">topic,label,aliases,psc_codes,naics_codes,program_codes,include_pattern,exclude_pattern,description_rule
+cybersecurity,Cybersecurity,cyber|cyber security|information security|zero trust,DJ01 DJ10 7J20,,,cybersecurity|cyber defense|information assurance|zero trust|...,...,mention
+artificial_intelligence,Artificial intelligence,AI|machine learning|generative AI|LLM,,,,artificial intelligence|machine learning|deep learning|computer vision|...,...,focus</code></pre></div>
+<div class="code"><div class="codecap"><span>dbt: gold/bridge_award_topic.sql (header)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-sql">-- Award → topic tags. Topics are data: seeds/ref_topics.csv (codes + description patterns).
+-- An award is tagged when its product code, industry code or program is listed for the topic,
+-- or its base description matches the include pattern as whole words; the exclude pattern
+-- removes known noise (e.g. the FAR 52.240-1 drone-prohibition clause). description_rule
+-- 'focus' also requires the match in the first 200 characters or at least twice
+-- (AI: drops passing mentions).</code></pre></div>
+<div class="note tip"><b>Design note</b><p>Keeping topics as data means adding one is a reviewed CSV row, not a code change, and the same definition serves the planner, the topic pages and the MCP tools.</p></div>
+<h3>Notices: AI-written tags and a re-ranker</h3>
+<p>Notices are fresher and wordier, so they get AI help: a small model writes a one-line summary and four to eight search tags for each notice once, and a re-ranker scores whether a candidate notice's work really is the topic. Both are described in <a href="08-rag-and-retrieval">RAG and retrieval</a>.</p>
+<h2 id="derived-classifications">Derived classifications</h2>
+<div class="grid2">
+<div class="card"><h4>Re-bid window</h4><p>Contracts whose current end date falls in a chosen window, with the incumbent and the history.</p></div>
+<div class="card"><h4>Single-offer awards</h4><p>Contracts that drew one offer, from the competition fields in contract records.</p></div>
+<div class="card"><h4>First-time winners</h4><p>Recipients with no earlier federal award on record.</p></div>
+<div class="card"><h4>Market concentration</h4><p>HHI over companies for any slice: an agency, an industry, a place.</p></div>
+</div>
+<nav class="pn"><a class="prev" href="05-ontology"><small>Previous</small>05 · Ontology</a><a class="next" href="07-knowledge"><small>Next</small>07 · Knowledge</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

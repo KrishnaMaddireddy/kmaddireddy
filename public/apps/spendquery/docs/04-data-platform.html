@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data platform · SpendQuery docs</title>
+<meta name="description" content="Connectors, the bronze-silver-gold warehouse in DuckDB and dbt, the daily build-check-swap, data quality and the source quirks the pipeline handles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/04-data-platform">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Data platform</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform" aria-current=page><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">04 · SpendQuery docs</p><h1>Data platform</h1><p class="lede">Connectors, the bronze-silver-gold warehouse in DuckDB and dbt, the daily build-check-swap, data quality and the source quirks the pipeline handles.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#principles">Principles</a><a href="#layers">Layers</a><a href="#bronze-keep-it-exactly-as-published">Bronze: keep it exactly as published</a><a href="#silver-monthly-archives-plus-daily-corrections">Silver: monthly archives plus daily corrections</a><a href="#gold-the-model-people-query">Gold: the model people query</a><a href="#the-daily-build-check-swap">The daily build-check-swap</a><a href="#derived-data-outside-the-warehouse">Derived data outside the warehouse</a><a href="#reconciliation-and-data-quality">Reconciliation and data quality</a><a href="#source-quirks-the-pipeline-handles">Source quirks the pipeline handles</a></nav>
+<h2 id="principles">Principles</h2>
+<ul>
+<li><b>Keep the raw.</b> Every file is stored exactly as published, so any day can be rebuilt and any number traced back to a source row.</li>
+<li><b>Small, fast tools.</b> DuckDB and dbt on one machine instead of a cluster: the whole federal history fits, and queries return in milliseconds.</li>
+<li><b>Build on a copy.</b> The live warehouse is never modified in place.</li>
+<li><b>Test the data like code.</b> dbt tests, reconciliation against the source's own API, and sanity checks before every swap.</li>
+</ul>
+<h2 id="layers">Layers</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Layer</th><th>What it holds</th><th>Count</th></tr></thead><tbody>
+<tr><td><b>Bronze</b></td><td>Raw files as Parquet, all columns as text, partitioned by release</td><td>50+ connectors</td></tr>
+<tr><td><b>Staging</b></td><td>One view per source file: typed, renamed, documented</td><td>116 models</td></tr>
+<tr><td><b>Silver</b></td><td>Conformed transactions, deduplicated, daily corrections laid over monthly archives</td><td>5 models</td></tr>
+<tr><td><b>Gold</b></td><td>Facts, dimensions, bridges, company rollups, page-ready tables</td><td>92 models</td></tr>
+<tr><td><b>Marts + semantic</b></td><td>Pre-aggregates and the MetricFlow models</td><td>7 models</td></tr>
+</tbody></table></div>
+<h2 id="bronze-keep-it-exactly-as-published">Bronze: keep it exactly as published</h2>
+<p>Federal archive CSVs are about 300 text columns wide. Bronze converts them to compressed Parquet with every value kept as text, so codes keep their leading zeros and nothing is interpreted too early.</p>
+<div class="code"><div class="codecap"><span>data_platform/ingest/bronze.py</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def _csv_to_parquet(csv_path, out, scratch_dir, memory_limit, threads) -&gt; int:
+    # The archive CSVs are ~300 text columns wide, so each thread buffers a lot per row group.
+    # Few threads + small row groups keep this inside ~2 GB of RAM.
+    con = duckdb.connect()
+    con.execute(f"SET memory_limit = {_sql_str(memory_limit)}")
+    con.execute(f"SET threads = {int(threads)}")
+    con.execute("SET preserve_insertion_order = false")
+    # all_varchar: Bronze keeps values exactly as published (codes keep leading zeros).
+    con.execute(f"""
+        COPY (
+            SELECT * FROM read_csv({_sql_str(csv_path)},
+                header = true, all_varchar = true, quote = '"', escape = '"')
+        ) TO {_sql_str(out)} (FORMAT parquet, COMPRESSION zstd, ROW_GROUP_SIZE 50000)
+    """)
+    return con.execute(f"SELECT count(*) FROM read_parquet({_sql_str(out)})").fetchone()[0]</code></pre></div>
+<h2 id="silver-monthly-archives-plus-daily-corrections">Silver: monthly archives plus daily corrections</h2>
+<p>USAspending publishes full monthly archives and daily change files. Silver lays the daily changes over the archive: an updated transaction replaces the archive's row, a new one is added. Shared column logic lives in a dbt macro so both paths conform identically.</p>
+<div class="code"><div class="codecap"><span>dbt: silver model for daily updates</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-sql">-- Prime-award transactions changed since the monthly Full archives (daily USAspending updates),
+-- conformed like silver_transactions. gold.fact_transaction lays these over silver_transactions:
+-- an updated transaction replaces the archive's row, a new one is added.
+with current_rows as (
+    select * from {{ ref('stg_contract_updates') }}
+    union all by name
+    select * from {{ ref('stg_assistance_updates') }}
+)
+select
+    {{ silver_transaction_columns() }}
+from current_rows r
+left join {{ ref('ref_state_fips') }} st on st.state_fips = r.pop_state_fips</code></pre></div>
+<h2 id="gold-the-model-people-query">Gold: the model people query</h2>
+<p>Gold holds the fact tables (transactions, notices, subawards, local contracts), dimensions (agency, recipient, company, place, NAICS, PSC, program, vehicle) and bridges (award to topic, recipient to public company, entity to certification). Every column is documented in dbt, and those descriptions feed the planner prompt and the data dictionary.</p>
+<div class="code"><div class="codecap"><span>dbt: gold/schema.yml (excerpt)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-yaml">- name: fact_transaction
+  config:
+    meta:
+      grain: "one row per prime-award transaction (award action or modification)"
+  description: &gt;
+    Main fact table: one row per federal prime-award transaction, contracts and assistance
+    together. For totals prefer the marts. Amounts are obligations, not outlays.
+    Never add subawards to these rows.
+  columns:
+    - name: transaction_unique_id
+      description: '{{ doc("col_transaction_unique_id") }}'
+      data_tests: [unique, not_null]
+    ...</code></pre></div>
+<h2 id="the-daily-build-check-swap">The daily build-check-swap</h2>
+<ol class="steps">
+<li><span><b>Copy</b> the live warehouse file to a working copy (a copy-on-write clone where the filesystem supports it).</span></li>
+<li><span><b>Download</b> each source due today into bronze. A failed download keeps yesterday's data for that source and says so in the log.</span></li>
+<li><span><b>Build</b> with dbt on the copy.</span></li>
+<li><span><b>Check</b> the copy: row counts, the latest action date, notice counts, and dbt tests.</span></li>
+<li><span><b>Swap</b>: the live file becomes "previous", the copy becomes live. Two renames.</span></li>
+</ol>
+<div class="code"><div class="codecap"><span>scripts/daily.sh (excerpt)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-bash"># 3. checks, then the swap
+uv run python - "$NEXT" &lt;&lt;'PY' || fail "checks"
+import sys, duckdb, os
+con = duckdb.connect(sys.argv[1])
+n = con.execute("select count(*) from gold.fact_transaction").fetchone()[0]
+last = con.execute("select max(action_date) from gold.fact_transaction").fetchone()[0]
+notices = con.execute("select count(*) from gold.fact_contract_opportunity").fetchone()[0]
+print(f"checks: {n:,} transactions to {last}, {notices:,} notices")
+assert n &gt;= int(os.environ.get("DAILY_MIN_TRANSACTIONS", 40_000_000)) \
+   and notices &gt;= int(os.environ.get("DAILY_MIN_NOTICES", 10_000)), "the copy looks incomplete"
+PY
+mv "$LIVE" "$PREV" &amp;&amp; mv "$NEXT" "$LIVE" || fail "swap"
+echo "swapped: the new warehouse is live (yesterday's kept as $PREV)"</code></pre></div>
+<div class="note why"><b>Why</b><p>A failure anywhere before the swap leaves the live file untouched. The API keeps reading yesterday's data, and the log says which step failed. Yesterday's file stays on disk as a one-step rollback.</p></div>
+<h2 id="derived-data-outside-the-warehouse">Derived data outside the warehouse</h2>
+<p>Some artifacts are expensive to build and change on their own schedule: notice embeddings, the document index, AI-written record tags. They're written as versioned Parquet next to the warehouse, not inside it, so the nightly copy doesn't have to carry gigabytes of vectors, and each has its own job. The API loads them into memory and reloads when files change.</p>
+<h2 id="reconciliation-and-data-quality">Reconciliation and data quality</h2>
+<ul>
+<li><b>Against the source:</b> totals by agency, state and year are compared with the live USAspending API. On the first full load, the top-15 agencies matched within 0.11% for complete fiscal years.</li>
+<li><b>dbt tests:</b> keys unique and not null, accepted values, relationships between facts and dimensions.</li>
+<li><b>Freshness:</b> each source's last successful load is recorded and shown on the site and through the <code>data_status</code> tool.</li>
+</ul>
+<h2 id="source-quirks-the-pipeline-handles">Source quirks the pipeline handles</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Quirk</th><th>Handling</th></tr></thead><tbody>
+<tr><td>Defense publishes contract actions about 90 days late</td><td>Recent Defense totals carry a caveat; the planner knows the coverage dates</td></tr>
+<tr><td>A large hardware maker listed under a private-equity parent</td><td>Curated aliases correct the corporate rollup</td></tr>
+<tr><td>Parent IDs that no longer exist in the recipient file (about 6.5% of company keys)</td><td>Labels fall back to the company's largest recipient</td></tr>
+<tr><td>Codes with leading zeros, mixed date formats</td><td>Kept as text in bronze, typed once in staging</td></tr>
+<tr><td>The current fiscal year is partial</td><td>Coverage shown with every answer; "all years" excludes nothing silently</td></tr>
+<tr><td>Award notices put the winner's name and street address in one field</td><td>Only name and town are kept (see <a href="13-ai-guardrails">Guardrails</a>)</td></tr>
+</tbody></table></div>
+<nav class="pn"><a class="prev" href="03-question-to-answer"><small>Previous</small>03 · Question to answer</a><a class="next" href="05-ontology"><small>Next</small>05 · Ontology</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

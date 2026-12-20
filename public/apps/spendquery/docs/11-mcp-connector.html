@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MCP connector · SpendQuery docs</title>
+<meta name="description" content="SpendQuery as a remote Model Context Protocol server: tool design, annotations, citations, widgets, prompts, sign-in with OAuth 2.1, and how errors are explained to models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/11-mcp-connector">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / MCP connector</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector" aria-current=page><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">11 · SpendQuery docs</p><h1>MCP connector</h1><p class="lede">SpendQuery as a remote Model Context Protocol server: tool design, annotations, citations, widgets, prompts, sign-in with OAuth 2.1, and how errors are explained to models.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#why-mcp">Why MCP</a><a href="#the-tools">The tools</a><a href="#anatomy-of-a-tool">Anatomy of a tool</a><a href="#widgets">Widgets</a><a href="#prompts-and-skills">Prompts and skills</a><a href="#sign-in-oauth-2-1">Sign-in: OAuth 2.1</a><a href="#health-of-the-connector">Health of the connector</a></nav>
+<h2 id="why-mcp">Why MCP</h2>
+<p>Many people now ask their questions inside Claude or ChatGPT, not on a website. The Model Context Protocol lets those assistants call SpendQuery's capabilities directly. SpendQuery runs a remote MCP server, approved as a community connector in Claude's directory, and usable from ChatGPT and any MCP client.</p>
+<p>The key design decision carries over from the website: <b>no raw SQL tool</b>. An assistant reads the catalog, writes a QueryPlan and calls <code>run_plan</code>; SpendQuery validates, resolves, compiles, guards and runs it exactly as it does for its own planner. SpendQuery runs no model at all for these calls.</p>
+<h2 id="the-tools">The tools</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Group</th><th>Tools</th></tr></thead><tbody>
+<tr><td><b>Spending</b></td><td><code>get_catalog</code>, <code>run_plan</code>, <code>spending_rankings</code>, <code>search_recipients</code>, <code>company_profile</code>, <code>competitor_watch</code>, <code>primes_and_subcontractors</code>, <code>follow_the_grant</code></td></tr>
+<tr><td><b>Opportunities</b></td><td><code>search_notices</code>, <code>get_notice</code>, <code>opportunity_brief</code>, <code>recompetes</code>, <code>grant_opportunities</code>, <code>search_local_bids</code>, <code>find_bid_portals</code></td></tr>
+<tr><td><b>Codes and sizes</b></td><td><code>search_codes</code>, <code>browse_codes</code>, <code>naics_finder</code>, <code>size_standard</code>, <code>vehicle_match</code>, <code>vehicle_orders</code></td></tr>
+<tr><td><b>Records and rules</b></td><td><code>contract_lookup</code>, <code>award_prices</code>, <code>sbir_awards</code>, <code>find_registered_firms</code>, <code>federal_leases</code>, <code>search_far</code>, <code>get_far_section</code></td></tr>
+<tr><td><b>Trust</b></td><td><code>check_claims</code>, <code>data_status</code></td></tr>
+</tbody></table></div>
+<h2 id="anatomy-of-a-tool">Anatomy of a tool</h2>
+<p>Tools are plain Python functions with typed, described arguments. Descriptions are written for models: what the tool returns, what the inputs look like, and what not to conclude from the result.</p>
+<div class="code"><div class="codecap"><span>mcp_server.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">@server.tool(**_ro("Check an SBA size standard"))
+def size_standard(
+    query: Annotated[str, _arg('A 6-digit NAICS code (e.g. "541511"), a code prefix '
+                               '(e.g. "5415") or industry words (e.g. "custom software").')],
+    receipts: Annotated[float | None, _arg("The firm's average annual receipts in dollars "
+                                           "(last 5 fiscal years), e.g. 40000000.")] = None,
+    employees: Annotated[float | None, _arg("The firm's average number of employees "
+                                            "(last 24 months), e.g. 180.")] = None,
+) -&gt; dict[str, Any]:
+    """SBA small business size standards (13 CFR 121.201): a NAICS code, a code prefix or
+    industry words -&gt; receipts ($ millions) or employees, exceptions and footnotes. Each row
+    also carries `proposed`: the standard SBA proposed for the code's group. The proposal is
+    NOT in force: say so, and answer "am I small?" from today's standard."""
+    from . import size_standards
+    out = size_standards.lookup(query)
+    ...</code></pre></div>
+<h3>Annotations</h3>
+<p>Every tool is declared read-only, non-destructive and idempotent, with a human title that directories show:</p>
+<div class="code"><div class="codecap"><span>mcp_server.py</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def _ro(title: str, view: str | None = None) -&gt; dict:
+    """A read-only tool with its human title; `view`: the ui:// page hosts that support
+    MCP Apps draw its result in."""
+    ann = ToolAnnotations(
+        title=title,
+        readOnlyHint=True,
+        destructiveHint=False,
+        idempotentHint=True,
+        openWorldHint=False,
+    )
+    ...</code></pre></div>
+<h3>Structured results with citations</h3>
+<p>Every result is returned as structured content with an output schema, so assistants read fields instead of parsing text, and every result carries a <code>cite</code> block pointing to the matching page on spendquery.com:</p>
+<div class="code"><div class="codecap"><span>mcp_server.py</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def _cite(name: str, args: dict, out: dict) -&gt; dict:
+    """Who to credit and where: the answer's own page when it has one, else the tool's page."""
+    url = out.get("page") if isinstance(out.get("page"), str) and out["page"].startswith(SITE) else None
+    if not url:
+        try:
+            url = SITE + SOURCE_PAGES[name](args)
+        except Exception:  # a link is a courtesy, never a failure
+            url = SITE
+    return {"name": "SpendQuery", "url": url, "text": f"Source: SpendQuery ({url})"}</code></pre></div>
+<h3>Errors a model can act on</h3>
+<p>The SDK's default error is just "Error executing tool". SpendQuery translates failures into words a model can act on (a timeout because the server is busy, an unknown code with suggestions, a missing required filter) and never returns a traceback, SQL or file path.</p>
+<h2 id="widgets">Widgets</h2>
+<p>In hosts that support MCP Apps, tools can declare a <code>ui://</code> view: results render as interactive tables, charts and maps instead of raw JSON (open notices, company profiles, re-bids, spending by district on a map). Hosts without widgets get the same structured data.</p>
+<h2 id="prompts-and-skills">Prompts and skills</h2>
+<p>Common workflows are packaged as MCP prompts and downloadable skills: a bid/no-bid memo, market research, a sources-sought reply, a weekly capture briefing and an open-work finder. Each tells the assistant which tools to call in which order and what to check.</p>
+<h2 id="sign-in-oauth-2-1">Sign-in: OAuth 2.1</h2>
+<p>Public tools work without a key, within a daily limit. A signed-in connector adds a person's own data (their alerts, pursuits, company) through OAuth 2.1:</p>
+<ol class="steps">
+<li><span>The client registers itself (dynamic client registration) and sends the person to the authorize endpoint.</span></li>
+<li><span>Signed in on spendquery.com, the person sees which assistant asks and what it may do, and allows or denies.</span></li>
+<li><span>The client trades a one-time code and its PKCE verifier for a short-lived access token and a rotating refresh token.</span></li>
+<li><span>Only hashes of codes and tokens are stored; the person can disconnect any assistant from their account.</span></li>
+</ol>
+<div class="note tip"><b>Design note</b><p>Because tokens are opaque values issued and looked up by SpendQuery itself, a token issued for another service can never be accepted. The "confused deputy" class of MCP auth bugs doesn't apply.</p></div>
+<h2 id="health-of-the-connector">Health of the connector</h2>
+<p>A daily self-check calls every tool with one typical question and records answers and timings (31 of 31 tools passed in the latest run), and the daily status report lists slow and failed tool calls by tool. See <a href="12-ai-evals">AI evals</a> and <a href="14-tests-and-operations">Tests and operations</a>.</p>
+<nav class="pn"><a class="prev" href="10-ai-agents"><small>Previous</small>10 · AI agents</a><a class="next" href="12-ai-evals"><small>Next</small>12 · AI evals</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

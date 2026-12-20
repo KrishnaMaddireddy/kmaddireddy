@@ -33,6 +33,10 @@
           "url": "/apps/spendquery/architecture/"
         },
         {
+          "label": "Detailed docs",
+          "url": "/apps/spendquery/docs/"
+        },
+        {
           "label": "Claude connector listing",
           "url": "https://claude.ai/directory/connectors/spendquery"
         }

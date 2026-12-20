@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RAG and retrieval · SpendQuery docs</title>
+<meta name="description" content="Why SpendQuery uses three kinds of retrieval, how the document RAG pipeline finds, judges, answers and verifies, and how notice search by meaning works.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/08-rag-and-retrieval">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / RAG and retrieval</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval" aria-current=page><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">08 · SpendQuery docs</p><h1>RAG and retrieval</h1><p class="lede">Why SpendQuery uses three kinds of retrieval, how the document RAG pipeline finds, judges, answers and verifies, and how notice search by meaning works.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#three-questions-three-retrievals">Three questions, three retrievals</a><a href="#the-document-rag-pipeline">The document RAG pipeline</a><a href="#notice-search-by-meaning">Notice search by meaning</a><a href="#the-topic-re-ranker">The topic re-ranker</a><a href="#ai-record-tags">AI record tags</a><a href="#help-chat-retrieval-without-vectors">Help chat: retrieval without vectors</a><a href="#design-choices">Design choices</a></nav>
+<h2 id="three-questions-three-retrievals">Three questions, three retrievals</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Question</th><th>Needs</th><th>Retrieval</th></tr></thead><tbody>
+<tr><td><b>"How much…?"</b></td><td>Numbers summed over millions of rows</td><td>Semantic layer: retrieval by query plan</td></tr>
+<tr><td><b>"What does the rule say…?"</b></td><td>The text itself, quoted and cited</td><td>Document RAG: hybrid search + verified answers</td></tr>
+<tr><td><b>"Find work like this…"</b></td><td>Records found by meaning, not title words</td><td>Vector search, AI tags, AI re-ranker</td></tr>
+</tbody></table></div>
+<p>Similarity search can't add: retrieving the ten rows most similar to "Defense spending in 2025" tells you nothing about the total. That's why numbers never go through RAG.</p>
+<h2 id="the-document-rag-pipeline">The document RAG pipeline</h2>
+<figure class="dia">
+<svg viewBox="0 0 1000 330" role="img" aria-label="RAG pipeline: corpus of FAR, DFARS, Federal Register rules, executive orders and guides is cut into passages and indexed with BM25 and vectors; hybrid search with rank fusion finds candidates; a model scores relevance; the model answers from kept passages with citations; a verifier checks citations, quotes and numbers before the cited answer is shown.">
+<defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<text x="20" y="26" class="k">INDEX (NIGHTLY JOB)</text>
+<text x="20" y="196" class="k">QUESTION TIME</text>
+<g><rect x="20" y="40" width="210" height="110" rx="8" class="bx2"/><text x="34" y="64" class="t">Corpus</text><text x="34" y="86" class="s">FAR and DFARS sections</text><text x="34" y="104" class="s">Federal Register rules</text><text x="34" y="122" class="s">executive orders</text><text x="34" y="140" class="s">site guides and glossary</text></g>
+<g><rect x="270" y="40" width="210" height="110" rx="8" class="bx"/><text x="284" y="64" class="t">Passages</text><text x="284" y="86" class="s">~1,200 characters each,</text><text x="284" y="104" class="s">cut at paragraph edges,</text><text x="284" y="122" class="s">with document, heading,</text><text x="284" y="140" class="s">status and dates</text></g>
+<g><rect x="520" y="40" width="210" height="50" rx="8" class="am"/><text x="534" y="62" class="t">Words: BM25</text><text x="534" y="80" class="s">sparse arrays</text></g>
+<g><rect x="520" y="100" width="210" height="50" rx="8" class="bl"/><text x="534" y="122" class="t">Meaning: vectors</text><text x="534" y="140" class="s">bge-small, 384-d, on CPU</text></g>
+<g><rect x="770" y="40" width="210" height="110" rx="8" class="bx"/><text x="784" y="64" class="t">Versioned index</text><text x="784" y="86" class="s">built beside the warehouse,</text><text x="784" y="104" class="s">switched in when complete;</text><text x="784" y="122" class="s">the API reads it in</text><text x="784" y="140" class="s">memory, read-only</text></g>
+<path d="M230 95 H270" class="ar" marker-end="url(#a6)"/><path d="M480 80 C500 80 500 65 520 65" class="ar" marker-end="url(#a6)"/><path d="M480 110 C500 110 500 125 520 125" class="ar" marker-end="url(#a6)"/><path d="M730 65 C750 65 750 90 770 90" class="ar" marker-end="url(#a6)"/><path d="M730 125 C750 125 750 100 770 100" class="ar" marker-end="url(#a6)"/>
+<g><rect x="20" y="210" width="165" height="96" rx="8" class="bx2"/><text x="34" y="234" class="t">1 · Find</text><text x="34" y="256" class="s">hybrid search, rank</text><text x="34" y="274" class="s">fusion, boosts for a</text><text x="34" y="292" class="s">section number or year</text></g>
+<g><rect x="215" y="210" width="165" height="96" rx="8" class="hl"/><text x="229" y="234" class="t">2 · Check</text><text x="229" y="256" class="s">model scores each</text><text x="229" y="274" class="s">passage 0 to 3 for</text><text x="229" y="292" class="s">whether it answers</text></g>
+<g><rect x="410" y="210" width="165" height="96" rx="8" class="hl"/><text x="424" y="234" class="t">3 · Answer</text><text x="424" y="256" class="s">from kept passages</text><text x="424" y="274" class="s">only, cited [1]…[8],</text><text x="424" y="292" class="s">or "not found"</text></g>
+<g><rect x="605" y="210" width="165" height="96" rx="8" class="gr"/><text x="619" y="234" class="t">4 · Verify</text><text x="619" y="256" class="s">citations real, quotes</text><text x="619" y="274" class="s">word for word, numbers</text><text x="619" y="292" class="s">in the cited text</text></g>
+<g><rect x="800" y="210" width="180" height="96" rx="8" class="bx2"/><text x="814" y="234" class="t">Cited answer</text><text x="814" y="256" class="s">failing sentences</text><text x="814" y="274" class="s">dropped; nothing cited,</text><text x="814" y="292" class="s">nothing shown</text></g>
+<path d="M185 258 H215" class="ar" marker-end="url(#a6)"/><path d="M380 258 H410" class="ar" marker-end="url(#a6)"/><path d="M575 258 H605" class="ar" marker-end="url(#a6)"/><path d="M770 258 H800" class="ar" marker-end="url(#a6)"/>
+<path d="M875 150 V180 H150 V210" class="ar" marker-end="url(#a6)" style="stroke-dasharray:5 4"/>
+</svg>
+<figcaption>Steps 2 and 3 use a small, cheap model. Step 4 is plain code: a model can draft the answer, but only text that checks out against its sources is shown.</figcaption>
+</figure>
+<h3>The corpus</h3>
+<ul>
+<li>FAR and DFARS sections, one passage per short section, long ones cut at paragraph boundaries;</li>
+<li>Federal Register acquisition rules and executive orders since January 20, 2025, full text, the first passages of each (a rule's summary, dates and explanation come first);</li>
+<li>SpendQuery's own guides, glossary and help notes.</li>
+</ul>
+<p>Passages are about 1,200 characters and carry their document, heading, status (proposed, final, in force) and dates.</p>
+<h3>The index</h3>
+<p>A nightly job builds two indexes over the same passages: <b>BM25</b> word statistics held as NumPy arrays, and <b>384-dimensional vectors</b> from the open bge-small model run on the CPU. The index is versioned in its own directory and switched in only when complete; a job that runs out of time comes back for the rest.</p>
+<h3>Find: hybrid search with reciprocal rank fusion</h3>
+<p>Each search runs both indexes and merges the two ranked lists with reciprocal rank fusion (RRF). Small boosts reward an exact section number, a named source ("DFARS", "executive order") and a year the question names; a penalty pushes down regulatory agendas that mention every topic. At most three passages per document make room for others.</p>
+<div class="code"><div class="codecap"><span>semantic/doc_index.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def search(db_path, q, k=12, sources=None, ix=None, per_doc=3) -&gt; dict:
+    """The passages that best match a question, merged from the word and the meaning search."""
+    ix = ix or index(db_path)
+    r = read_question(q)                  # sections, years, sources, EO numbers named in q
+    ps = ix["passages"]
+    fused: dict[int, float] = {}
+    by: dict[int, dict] = {}
+    for name, lst in (("words", words(ix, q)), ("meaning", meaning(ix, q))):
+        for rank, (i, s) in enumerate(lst):
+            fused[i] = fused.get(i, 0.0) + 1.0 / (60 + rank)      # reciprocal rank fusion
+            by.setdefault(i, {})[name] = round(s, 3)
+    for sec in r["sections"]:            # an exact section asked for comes first
+        for i, p in enumerate(ps):
+            if p["doc_id"] in (f"FAR {sec}", f"DFARS {sec}"):
+                fused[i] = fused.get(i, 0.0) + (0.05 if p["pos"] == 0 else 0.03)
+    for i in list(fused):
+        p = ps[i]
+        if r["years"] and set(r["years"]) &amp; set(p.get("years") or []):
+            fused[i] += 0.003
+        if r["sources"] and p["source"] in r["sources"]:
+            fused[i] += 0.012
+        if AGENDA.search(p["title"] or ""):   # lists of every planned rule match every word
+            fused[i] -= 0.006
+    hits, seen = [], Counter()
+    for i, s in sorted(fused.items(), key=lambda x: -x[1]):
+        p = ps[i]
+        if seen[p["doc_id"]] &gt;= per_doc:      # room for other documents
+            continue
+        seen[p["doc_id"]] += 1
+        hits.append({**p, "idx": i, "score": round(s, 4), "by": by.get(i, {})})
+        if len(hits) &gt;= k:
+            break
+    return {"hits": hits, "read": r, "meta": ix["meta"]}</code></pre></div>
+<div class="note why"><b>Why</b><p>Words find exact references ("FAR 19.502-2", acronyms, clause numbers); vectors find the same idea in other words ("supply chain mapping" vs. "illuminating the supply chain"). RRF needs no score calibration between the two, which is why it's the usual way to merge them.</p></div>
+<h3>Check: judge relevance before answering</h3>
+<p>A larger pool is retrieved cheaply, then one call to a small model scores each passage 0 to 3 for whether it answers the question. Only passages above a threshold go forward. If the model is off, capped or fails, the passages are shown as matches without a written answer.</p>
+<h3>Answer: only from the kept passages</h3>
+<p>The model writes a short answer from the kept passages only, citing them as [1] to [8], or replies <code>NOT_FOUND</code> when they don't answer the question.</p>
+<h3>Verify: code checks every sentence</h3>
+<p>The final step is plain Python. Each sentence must cite passages it was actually given; any quote must appear word for word in a cited passage; and every number must be in the cited text (or the question). Failing sentences are dropped and counted; an answer left with nothing cited isn't shown.</p>
+<div class="code"><div class="codecap"><span>semantic/doc_ask.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def verify(answer: str, used: list[dict], question: str = ""):
+    """The answer with every sentence that fails a check dropped:
+    (text, passages cited, [{reason, sentence}] dropped)."""
+    n = len(used)
+    texts = [_norm(f"{p.get('title') or ''} \n {p.get('heading') or ''} \n {p['text']}") for p in used]
+    out_lines, cited_all, dropped = [], [], []
+    for line in answer.splitlines():
+        sents = SENT.split(line)
+        own = [[int(x) for x in CITE.findall(s)] for s in sents]
+        kept = []
+        for i, s in enumerate(sents):
+            refs = own[i] or next((o for o in own[i + 1:] if o), [])
+            if any(r &lt; 1 or r &gt; n for r in refs):
+                dropped.append({"reason": "cites a passage it wasn't given", "sentence": s}); continue
+            body = CITE.sub("", s)
+            src = refs or list(range(1, n + 1))
+            material = " ".join(used[r - 1]["text"] for r in src) + " " + question
+            quotes = QUOTE.findall(body)
+            if quotes and not all(quoted(q, [texts[r - 1] for r in src]) for q in quotes):
+                dropped.append({"reason": "quote not in what it cites", "sentence": s}); continue
+            if unsupported_numbers(body, material):
+                dropped.append({"reason": "number not in what it cites", "sentence": s}); continue
+            kept.append(s)
+            cited_all += refs
+        if kept:
+            out_lines.append(" ".join(kept))
+    return "\n".join(out_lines).strip(), list(dict.fromkeys(cited_all)), dropped</code></pre></div>
+<p>The number check is shared by every AI feature that writes about figures:</p>
+<div class="code"><div class="codecap"><span>semantic/plainly.py</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def unsupported_numbers(text: str, material: str) -&gt; list[str]:
+    """Numbers in the text that aren't in the material (small counts up to 10 are fine)."""
+    have = _norm(material)
+    bad = []
+    for m in NUM.finditer(text):
+        tok = m.group(0).strip()
+        digits = re.sub(r"[^\d.]", "", tok)
+        if not digits or (digits.isdigit() and int(digits) &lt;= 10 and "$" not in tok):
+            continue
+        if _norm(tok) not in have:
+            bad.append(tok)
+    return bad</code></pre></div>
+<p>Answers are cached per question and passage set for a week, under a daily AI budget, and a question carrying controlled-information markings is refused before any model sees it.</p>
+<h2 id="notice-search-by-meaning">Notice search by meaning</h2>
+<p>SAM.gov notices are embedded locally: title, industry, product code and the first ~900 characters of the description (boilerplate sentences removed) go through bge-small via ONNX on the CPU. A job adds vectors for new notices; the API holds them in memory as float16 (about 150 MB for 200,000 notices) and reloads when the files change.</p>
+<h3>Centering</h3>
+<p>Raw sentence vectors share a large common component, so short, generic notices (a part number and a title) come out close to everything. Subtracting the average notice vector before comparing fixes that:</p>
+<div class="code"><div class="codecap"><span>semantic/similar.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def rank(db_path, candidates: list[str], query_vec, centered=False) -&gt; list[tuple[str, float]]:
+    """Candidate notice ids that have a vector, closest to query_vec first, with the cosine."""
+    got = vectors(db_path)                 # (ids, index, centered float16 unit vectors)
+    if got is None or query_vec is None:
+        return []
+    _ids, index, m = got
+    if not centered:
+        query_vec = center(query_vec)      # minus the average notice, re-normalized
+    have = [(c, index[c]) for c in dict.fromkeys(candidates) if c in index]
+    sims = m[[r for _, r in have]].astype(np.float32) @ np.asarray(query_vec, dtype=np.float32)
+    return [(have[i][0], float(sims[i])) for i in np.argsort(-sims)]</code></pre></div>
+<h3>What it powers</h3>
+<ul>
+<li><b>Describe what you do:</b> a typed description becomes a query vector.</li>
+<li><b>More like this:</b> a notice's own vector.</li>
+<li><b>Like this company:</b> the centroid of a company's past awards.</li>
+<li><b>Topping up short lists:</b> when an Ask list query returns few rows, notices close in meaning are added within the plan's other filters (state, set-aside, agency), which are always applied in SQL.</li>
+</ul>
+<h2 id="the-topic-re-ranker">The topic re-ranker</h2>
+<p>Broad topics are hard for both words and vectors: words in titles miss most of the field; closeness in meaning on a short query pulls in look-alikes; words in the text are often boilerplate clauses. So the re-ranker builds a candidate pool (closest in meaning, plus word and code matches) and asks one cheap model call to score whether the <i>work bought</i> is the topic:</p>
+<div class="code"><div class="codecap"><span>semantic/rerank.py: the scoring prompt (abridged)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-text">You check results for a search of open US federal contract notices. The searcher wants notices
+whose work is: "{topic}".
+
+For each numbered notice (title, buyer, industry and product codes, start of its description)
+give a score:
+3 = that work is the main purpose of the notice
+2 = a substantial, named part of the work (for example one of several services listed)
+1 = only mentioned, a neighbouring field, or a standard clause
+0 = not about it
+
+Judge the work being bought, not shared words: a construction or supply notice that cites
+cybersecurity clauses is 1; a network operations contract that includes cyber defense is 2 or 3.
+For each notice scored 2 or 3 add "why": under 14 words naming the matching work, from the notice.
+
+Answer as JSON only: {"scores": {"1": 3, "2": 0}, "why": {"1": "..."}}</code></pre></div>
+<p>Each notice's score per topic is remembered, so only new candidates go to the model; without the model, results fall back to vector order.</p>
+<h2 id="ai-record-tags">AI record tags</h2>
+<p>A small model writes, once per record, a one-line summary of what's being bought and four to eight lowercase search tags (the field first, then services or products, then acronyms). Tags are stored as Parquet beside the warehouse and searched with DuckDB like words, so every list can find records by what's bought, not just by title.</p>
+<h2 id="help-chat-retrieval-without-vectors">Help chat: retrieval without vectors</h2>
+<p>The help chat answers "how do I…?" from the site's own guides. Its corpus is small and its words are predictable, so plain keyword scoring picks the best eight passages, plus a note about the page the person is on. The reply is checked like everything else: every link must be from the passages or a known screen, every number must be in the passages, and it must be short. A reply that fails twice gives the best passages' links instead.</p>
+<h2 id="design-choices">Design choices</h2>
+<div class="grid2">
+<div class="card"><h4>Local embeddings</h4><p>An open model on the CPU: no per-call cost, millisecond search, and no text leaves the server to be embedded.</p></div>
+<div class="card"><h4>No single vector store</h4><p>Numbers in the semantic layer, texts in RAG, records in vector search: each answer comes from the system that can prove it.</p></div>
+<div class="card"><h4>Verification is code</h4><p>A model drafts; deterministic checks decide what's shown. The checks are unit-tested like any other code.</p></div>
+</div>
+<nav class="pn"><a class="prev" href="07-knowledge"><small>Previous</small>07 · Knowledge</a><a class="next" href="09-semantic-layer"><small>Next</small>09 · Semantic layer</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

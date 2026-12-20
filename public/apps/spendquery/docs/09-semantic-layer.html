@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Semantic layer · SpendQuery docs</title>
+<meta name="description" content="The governed vocabulary between the AI and the data: dbt MetricFlow definitions, planner names, the generated prompt, two compilers behind one plan, and how parity is proven.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/09-semantic-layer">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / Semantic layer</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer" aria-current=page><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">09 · SpendQuery docs</p><h1>Semantic layer</h1><p class="lede">The governed vocabulary between the AI and the data: dbt MetricFlow definitions, planner names, the generated prompt, two compilers behind one plan, and how parity is proven.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#what-it-is">What it is</a><a href="#metrics-in-dbt">Metrics in dbt</a><a href="#semantic-models-and-planner-names">Semantic models and planner names</a><a href="#from-definitions-to-prompt">From definitions to prompt</a><a href="#two-compilers-one-plan">Two compilers, one plan</a><a href="#analyses-beyond-metrics">Analyses beyond metrics</a><a href="#adding-a-metric">Adding a metric</a></nav>
+<h2 id="what-it-is">What it is</h2>
+<p>The semantic layer is the contract between the AI and the data. Instead of seeing tables, the planner sees a small vocabulary: <b>metrics</b> (what to measure), <b>dimensions</b> (how to filter and split) and <b>analyses</b> (comparisons and shapes of answer). Everything is defined once, in dbt, and compiled to SQL by code.</p>
+<div class="kv"><div><b>48</b><span>metrics</span></div><div><b>79</b><span>planner dimensions</span></div><div><b>105/105</b><span>plans identical across both engines</span></div><div><b>0</b><span>tables the model sees</span></div></div>
+<h2 id="metrics-in-dbt">Metrics in dbt</h2>
+<p>Metrics live in <code>metrics.yml</code>, with descriptions written for both people and the planner:</p>
+<div class="code"><div class="codecap"><span>dbt: models/semantic/metrics.yml (excerpt)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-yaml">metrics:
+  - name: obligations
+    label: Obligations
+    description: &gt;
+      Money the government committed, net of cancellations (USAspending's method: loans count
+      their subsidy cost). The default for "spending". Not outlays (payments).
+    type: simple
+    type_params:
+      measure: obligation_amount_sum
+
+  - name: obligations_removed
+    label: De-obligations
+    description: Only money taken back (cancellations, close-outs); zero or negative.
+    type: simple
+    type_params:
+      measure: obligation_removed_sum
+
+  - name: award_count
+    label: Number of awards
+    description: Distinct contracts/grants/loans with at least one action in the period.
+    ...</code></pre></div>
+<h2 id="semantic-models-and-planner-names">Semantic models and planner names</h2>
+<p>Semantic models declare entities and dimensions over gold tables. Anything the planner may use is tagged with <code>config.meta.planner_name</code>, plus examples; the prompt builder reads exactly those.</p>
+<div class="code"><div class="codecap"><span>dbt: models/semantic/semantic_models.yml (excerpt)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-yaml">semantic_models:
+  - name: transactions
+    description: &gt;
+      One row per award transaction (new award or modification), contracts and assistance.
+      Amounts are obligations (money committed), not outlays.
+    model: ref('fact_transaction')
+    defaults:
+      agg_time_dimension: action_date
+    entities:
+      - name: transaction
+        type: primary
+        expr: transaction_unique_id
+      - name: recipient
+        type: foreign
+        expr: recipient_uei
+        label: Recipient entity
+        description: Individual legal entity (a subsidiary or division is its own entity).
+        config:
+          meta: {planner_name: recipient, examples: "Electric Boat Corporation"}
+      - name: naics
+        type: foreign
+        expr: naics_code
+        label: Industry (NAICS)
+        description: Industry of the contract work (contracts only).
+        config:
+          meta: {planner_name: naics, examples: "541512, computer systems design, shipbuilding"}
+      ...</code></pre></div>
+<h2 id="from-definitions-to-prompt">From definitions to prompt</h2>
+<ol class="steps">
+<li><span><code>make semantic</code> validates the definitions with MetricFlow and copies the semantic manifest into the API.</span></li>
+<li><span><code>make prompt</code> renders the planner prompt from the manifest, live facts from the warehouse and the worked examples, and stamps it with a version hash.</span></li>
+<li><span>A unit test fails if any planner term isn't defined in dbt, or any dbt term marked for the planner is missing from the prompt.</span></li>
+</ol>
+<h2 id="two-compilers-one-plan">Two compilers, one plan</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Plan shape</th><th>Compiler</th><th>Reads</th></tr></thead><tbody>
+<tr><td>Totals, rankings, trends, share of total, public companies</td><td>dbt MetricFlow (SQL only; SpendQuery executes)</td><td>Fact table via the semantic models</td></tr>
+<tr><td>Year-over-year compare, share with a condition, HHI concentration, new entrants</td><td>Native compiler</td><td>Marts</td></tr>
+<tr><td>Award lists, keyword and topic searches, notice lists</td><td>Native compiler</td><td>Fact tables with indexes and bridges</td></tr>
+<tr><td>State, county and city checkbooks</td><td>Native compiler with jurisdiction rules</td><td>State and local facts</td></tr>
+</tbody></table></div>
+<p>MetricFlow is used only to <i>compile</i>: SpendQuery asks it for SQL and runs that SQL through its own guard and read-only runner, wrapping its own labels, ordering and limits around the result. The API depends on the MetricFlow library alone; dbt itself is a development dependency.</p>
+<div class="note fact"><b>In numbers</b><p>When the MetricFlow path went in, all 105 eval plans returned identical full result rows through both engines, and the full LLM regression passed 153 of 153 after one resolver fix. Engine agreement is now a unit test on the fixture warehouse.</p></div>
+<h2 id="analyses-beyond-metrics">Analyses beyond metrics</h2>
+<ul>
+<li><b>compare:</b> this period vs. baseline years, with change and percent change, sortable by either.</li>
+<li><b>share:</b> each group's share of the total, or of a condition ("share of DoD's IT money that went to small businesses").</li>
+<li><b>hhi:</b> Herfindahl-Hirschman market concentration over companies for any slice.</li>
+<li><b>new entrants:</b> companies whose first award in the slice falls in the period.</li>
+<li><b>linked parts:</b> a plan can carry <code>also</code> sub-plans for linked datasets (spending next to lobbying, for example), answered side by side.</li>
+</ul>
+<h2 id="adding-a-metric">Adding a metric</h2>
+<ol class="steps">
+<li><span>Add the measure and metric in dbt with a label, a description and examples.</span></li>
+<li><span>Run <code>make semantic</code> and <code>make prompt</code>.</span></li>
+<li><span>Add golden questions that use it (see <a href="12-ai-evals">AI evals</a>).</span></li>
+<li><span>Run the plan evals without a model, then the full LLM evals.</span></li>
+</ol>
+<p>No planner code changes: the model learns the metric from the regenerated prompt.</p>
+<nav class="pn"><a class="prev" href="08-rag-and-retrieval"><small>Previous</small>08 · RAG and retrieval</a><a class="next" href="10-ai-agents"><small>Next</small>10 · AI agents</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

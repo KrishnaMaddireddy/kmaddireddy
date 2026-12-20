@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI evals · SpendQuery docs</title>
+<meta name="description" content="The eight layers of evaluation behind SpendQuery's AI: golden question sets, plan-only checks, engine parity, reconciliation, chat and agent scoring, document reading and the daily connector self-check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/12-ai-evals">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / AI evals</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals" aria-current=page><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">12 · SpendQuery docs</p><h1>AI evals</h1><p class="lede">The eight layers of evaluation behind SpendQuery's AI: golden question sets, plan-only checks, engine parity, reconciliation, chat and agent scoring, document reading and the daily connector self-check.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#evals-are-tests">Evals are tests</a><a href="#the-eight-layers">The eight layers</a><a href="#golden-questions">Golden questions</a><a href="#model-bake-offs">Model bake-offs</a><a href="#agent-check-up">Agent check-up</a><a href="#the-daily-connector-self-check">The daily connector self-check</a><a href="#when-an-eval-fails">When an eval fails</a></nav>
+<h2 id="evals-are-tests">Evals are tests</h2>
+<p>A prompt edit, a model swap or a data change can quietly make an AI feature worse. SpendQuery treats evals like tests: each AI component has a suite with fixed cases and pass/fail rules, it runs before changes ship, and the results are kept so runs can be compared.</p>
+<h2 id="the-eight-layers">The eight layers</h2>
+<div class="layers">
+<div class="layer"><span class="no">1</span><div><b>Plan evals, no model</b><span>Expected plans run through resolver, compiler and data. Isolates data and code regressions.</span></div></div>
+<div class="layer"><span class="no">2</span><div><b>Planner evals, end to end</b><span>608 golden questions across 41 files through the real model. Reached 99.4% correct.</span></div></div>
+<div class="layer"><span class="no">3</span><div><b>Engine parity</b><span>Every plan through MetricFlow and the native compiler; result rows must match.</span></div></div>
+<div class="layer"><span class="no">4</span><div><b>Reconciliation</b><span>Totals compared with the live USAspending API.</span></div></div>
+<div class="layer"><span class="no">5</span><div><b>Chat and help evals</b><span>Tools used, required and forbidden words, invented figures, time.</span></div></div>
+<div class="layer"><span class="no">6</span><div><b>Agent check-up</b><span>Desk agents on a fictional demo company with the real model.</span></div></div>
+<div class="layer"><span class="no">7</span><div><b>Document reading</b><span>Extracted facts compared across models and prompt versions.</span></div></div>
+<div class="layer"><span class="no">8</span><div><b>Daily MCP self-check</b><span>Every tool, one typical question, every day.</span></div></div>
+</div>
+<h2 id="golden-questions">Golden questions</h2>
+<p>Golden cases are YAML. Each has a question, tags and expectations, checked as a subset so a case pins only what matters. Files group cases by theme: amounts, dates, places, companies, columns, keywords, influence, disasters, cities, and a "hard" file of slang, typos, other languages and terse questions.</p>
+<div class="code"><div class="codecap"><span>evals/golden/nl_bank_hard.yaml (excerpt)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-yaml"># Round 2: harder, messier questions: slang, typos, abbreviations, multi-condition,
+# time windows, other languages, edge cases.
+- id: h-pentagon-slang
+  question: how much did the pentagon shell out in fy25
+  tags: [hard, paraphrase]
+  expect: {plan: {fiscal_years: [2025]}, resolved: {agency: ["097"]}, value_usd: 551780557116, tolerance_pct: 0.5}
+
+- id: h-typo-lockheed
+  question: Lockhead Martin contracts in 2025
+  tags: [hard, typo, company]
+  expect: {plan: {fiscal_years: [2025]}, resolved: {public_company: ["936468"]}
+
+- id: h-defense-contractors
+  question: biggest defense contractors last year
+  tags: [hard, paraphrase, company]
+  expect:
+    plan_any: {group_by: [[company], [public_company], [recipient]]}
+    plan: {fiscal_years: [2025]}
+    resolved: {agency: ["097"]}
+    top_contains: LOCKHEED
+
+- id: h-spanish
+  question: ¿Cuánto gastó el Departamento de Defensa en 2025?
+  tags: [hard, language]
+  expect: {plan: {fiscal_years: [2025]}, resolved: {agency: ["097"]}</code></pre></div>
+<h3>What a case can check</h3>
+<div class="tw"><table class="stack"><thead><tr><th>Key</th><th>Checks</th></tr></thead><tbody>
+<tr><td><code>status</code></td><td>ok, clarify or unsupported (a forecast should be unsupported)</td></tr>
+<tr><td><code>plan</code> / <code>plan_any</code></td><td>Plan fields equal, or one of several acceptable values</td></tr>
+<tr><td><code>resolved</code></td><td>Names resolved to the right codes</td></tr>
+<tr><td><code>top_contains</code></td><td>The first row mentions a name</td></tr>
+<tr><td><code>value_usd</code> + <code>tolerance_pct</code></td><td>The headline number, within tolerance</td></tr>
+<tr><td><code>min_rows</code>, <code>has_columns</code></td><td>Shape of the answer</td></tr>
+<tr><td><code>parts_metrics</code></td><td>Linked datasets: every measure answered</td></tr>
+<tr><td><code>after</code></td><td>A follow-up planned with the previous plan as context</td></tr>
+</tbody></table></div>
+<h3>The checker</h3>
+<div class="code"><div class="codecap"><span>evals/run.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def check(case: dict, plan: QueryPlan | None, ans) -&gt; list[str]:
+    """Return a list of failure reasons (empty = pass)."""
+    exp = case.get("expect")
+    fails = []
+    want = exp.get("status", "ok")
+    if ans.status not in (want if isinstance(want, list) else [want]):
+        return [f"status {ans.status} (want {want}): {ans.answer[:120]}"]
+    p = plan.model_dump() if plan else (ans.plan or {})
+    for k, v in (exp.get("plan") or {}).items():
+        if _norm(p.get(k)) != _norm(v):
+            fails.append(f"plan.{k} = {p.get(k)} (want {v})")
+    for k, options in (exp.get("plan_any") or {}).items():
+        if _norm(p.get(k)) not in [_norm(o) for o in options]:
+            fails.append(f"plan.{k} = {p.get(k)} (want one of {options})")
+    for dim, codes in (exp.get("resolved") or {}).items():
+        got = ans.resolved.get(dim, [])
+        missing = [c for c in codes if str(c) not in [str(g) for g in got]]
+        if missing:
+            fails.append(f"resolved.{dim} = {got[:6]} (missing {missing})")
+    if "value_usd" in exp:
+        col = ans.columns.index(p.get("metric", "obligations"))
+        got = float(ans.rows[0][col]) if ans.rows else 0.0
+        tol = exp.get("tolerance_pct", 1.0) / 100
+        if abs(got - exp["value_usd"]) &gt; tol * abs(exp["value_usd"]):
+            fails.append(f"value {got:,.0f} (want {exp['value_usd']:,.0f} ±{tol:.1%})")
+    ...
+    return fails</code></pre></div>
+<h3>Running</h3>
+<div class="code"><div class="codecap"><span>Running the golden set</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-bash">make evals                                          # expected-plan cases, no LLM
+uv run python evals/run.py --llm                    # full pipeline with the model
+uv run python evals/run.py --llm --workers 6 --out evals/results/run.jsonl
+uv run python evals/run.py --summary evals/results/run.jsonl</code></pre></div>
+<p>Each run writes one JSON line per case with the model, pass/fail, reasons, latency, model calls and tokens, so two models or two prompt versions can be compared case by case.</p>
+<h2 id="model-bake-offs">Model bake-offs</h2>
+<p>Model choice is an eval result, not a preference. The same cases run against candidate models (open-weight models through US hosts and Anthropic models), compared on accuracy, p50/p90 latency and cost per question. The planner uses a small, fast model because the semantic layer makes the task small; stronger models are used where reading and judgment matter, such as solicitation files.</p>
+<h2 id="agent-check-up">Agent check-up</h2>
+<p>Desk agents can't be checked with exact answers, so the check-up runs them with the real model on a fictional demo company's pursuits and scores each run: who produced the result (the model, or rules after the model failed its checks twice), seconds, model calls, cost, and what came out. A rising "rules" share is an early warning that a prompt or model change made things worse.</p>
+<h2 id="the-daily-connector-self-check">The daily connector self-check</h2>
+<p>Every day, a job calls every MCP tool with one typical question and records whether it answered and how long it took. The latest run: 31 of 31 tools answered. Slow tools show up by name in the daily status report.</p>
+<h2 id="when-an-eval-fails">When an eval fails</h2>
+<ol class="steps">
+<li><span>Rerun the failing cases alone to rule out model randomness.</span></li>
+<li><span>Look at the reasons: plan wrong (prompt or examples), resolution wrong (resolver), value wrong (data or compiler).</span></li>
+<li><span>Fix the cause, and add a case if the failure revealed a gap.</span></li>
+<li><span>Rerun the full set before shipping.</span></li>
+</ol>
+<nav class="pn"><a class="prev" href="11-mcp-connector"><small>Previous</small>11 · MCP connector</a><a class="next" href="13-ai-guardrails"><small>Next</small>13 · AI guardrails</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

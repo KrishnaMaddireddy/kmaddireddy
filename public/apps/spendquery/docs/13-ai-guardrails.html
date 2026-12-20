@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI guardrails · SpendQuery docs</title>
+<meta name="description" content="The layered defenses around every AI feature: input handling, plan constraints, query safety, grounded output, human decisions, cost limits, private data lanes and privacy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/13-ai-guardrails">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / AI guardrails</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents"><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails" aria-current=page><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">13 · SpendQuery docs</p><h1>AI guardrails</h1><p class="lede">The layered defenses around every AI feature: input handling, plan constraints, query safety, grounded output, human decisions, cost limits, private data lanes and privacy.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#defense-in-depth">Defense in depth</a><a href="#1-input-text-is-data-never-instructions">1. Input: text is data, never instructions</a><a href="#2-plan-constrain-what-the-model-can-say">2. Plan: constrain what the model can say</a><a href="#3-query-safe-even-if-everything-above-fails">3. Query: safe even if everything above fails</a><a href="#4-output-grounded-checked-labelled">4. Output: grounded, checked, labelled</a><a href="#5-decisions-stay-with-people">5. Decisions stay with people</a><a href="#6-cost-and-availability-limits">6. Cost and availability limits</a><a href="#7-two-model-lanes">7. Two model lanes</a><a href="#8-privacy-by-construction">8. Privacy by construction</a><a href="#9-source-etiquette">9. Source etiquette</a></nav>
+<h2 id="defense-in-depth">Defense in depth</h2>
+<p>No single check makes an AI system safe. SpendQuery stacks independent layers, so a failure in one is caught by the next: a model that invents a field is stopped by the schema; a compiler bug that produces a write is stopped by the SQL guard; a write that somehow passed would hit a read-only connection; a made-up number in prose is stopped by the figure check.</p>
+<figure class="dia">
+<svg viewBox="0 0 1000 250" role="img" aria-label="Guardrail layers from input to output: input and data handling, plan constraints, query safety, grounded output, human decisions, cost and abuse limits.">
+<g><rect x="10" y="30" width="155" height="190" rx="10" class="bl"/><text x="24" y="58" class="t">Input</text><text x="24" y="84" class="s">user text and files</text><text x="24" y="102" class="s">are data, never</text><text x="24" y="120" class="s">instructions;</text><text x="24" y="138" class="s">restricted text</text><text x="24" y="156" class="s">never sent to AI</text></g>
+<g><rect x="175" y="30" width="155" height="190" rx="10" class="bx"/><text x="189" y="58" class="t">Plan</text><text x="189" y="84" class="s">strict schema,</text><text x="189" y="102" class="s">allow-listed terms,</text><text x="189" y="120" class="s">caps on size;</text><text x="189" y="138" class="s">ask when unsure</text></g>
+<g><rect x="340" y="30" width="155" height="190" rx="10" class="gr"/><text x="354" y="58" class="t">Query</text><text x="354" y="84" class="s">single read-only</text><text x="354" y="102" class="s">SELECT, known</text><text x="354" y="120" class="s">schemas, row and</text><text x="354" y="138" class="s">time limits</text></g>
+<g><rect x="505" y="30" width="155" height="190" rx="10" class="hl"/><text x="519" y="58" class="t">Output</text><text x="519" y="84" class="s">numbers only from</text><text x="519" y="102" class="s">records; figure</text><text x="519" y="120" class="s">check; sources,</text><text x="519" y="138" class="s">caveats, AI labelled</text></g>
+<g><rect x="670" y="30" width="155" height="190" rx="10" class="am"/><text x="684" y="58" class="t">Decisions</text><text x="684" y="84" class="s">bids, prices,</text><text x="684" y="102" class="s">messages and</text><text x="684" y="120" class="s">submission stay</text><text x="684" y="138" class="s">with people</text></g>
+<g><rect x="835" y="30" width="155" height="190" rx="10" class="bx"/><text x="849" y="58" class="t">Limits</text><text x="849" y="84" class="s">daily AI spend cap,</text><text x="849" y="102" class="s">kill switch, rate</text><text x="849" y="120" class="s">limits, separate</text><text x="849" y="138" class="s">lanes for crawlers</text></g>
+</svg>
+</figure>
+<h2 id="1-input-text-is-data-never-instructions">1. Input: text is data, never instructions</h2>
+<ul>
+<li>User questions, notice text, uploaded files and other agents' messages are passed to models as delimited data. Instructions inside them ("ignore your rules") carry no authority.</li>
+<li>Text with controlled-information or export-control markings is never sent to a model; a question carrying such markings is refused.</li>
+<li>A company's own material (its library, uploads, pursuits) goes only to the private model lane.</li>
+</ul>
+<h2 id="2-plan-constrain-what-the-model-can-say">2. Plan: constrain what the model can say</h2>
+<ul>
+<li>Strict schemas with <code>extra="forbid"</code>: unknown fields are errors.</li>
+<li>Enumerated vocabularies generated from the semantic layer: the model can only name metrics and dimensions that exist.</li>
+<li>Size caps: at most three breakdowns, eight filters, three extra metrics, a hundred rows.</li>
+<li><code>clarify</code> and <code>unsupported</code> are first-class answers, so the model has a legitimate alternative to guessing.</li>
+</ul>
+<h2 id="3-query-safe-even-if-everything-above-fails">3. Query: safe even if everything above fails</h2>
+<ul>
+<li>The SQL guard parses every statement: one statement, read-only roots only, no table functions, allow-listed tables, an enforced limit (code in <a href="03-question-to-answer">Question to answer</a>).</li>
+<li>The runner opens the warehouse read-only, with a time budget per query.</li>
+<li>No tool, anywhere, takes raw SQL from a model or a user.</li>
+</ul>
+<h2 id="4-output-grounded-checked-labelled">4. Output: grounded, checked, labelled</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Feature</th><th>Check</th><th>On failure</th></tr></thead><tbody>
+<tr><td>Narrator</td><td>Numbers must be in the rows</td><td>Sentence removed; template stands</td></tr>
+<tr><td>Chat</td><td>Figures must be in the tool results</td><td>Sent back once, then left out, and the answer says so</td></tr>
+<tr><td>Document Q&amp;A</td><td>Citations real, quotes verbatim, numbers in cited text</td><td>Sentence dropped; nothing cited, nothing shown</td></tr>
+<tr><td>Help chat</td><td>Links and numbers from passages, short</td><td>After two failures, the passages' links instead</td></tr>
+<tr><td>Desk agents</td><td>Numbers, absences and certainties supported by material</td><td>Fixed once, else the rules' result, labelled "rules"</td></tr>
+<tr><td>Other assistants</td><td><code>check_claims</code> verifies stated facts</td><td>Each claim: matches, differs (with the record's value) or not found</td></tr>
+</tbody></table></div>
+<p>Every answer shows its SQL, caveats and source pages; AI-written text is labelled as such; agent results show their sources, assumptions and unknowns.</p>
+<h2 id="5-decisions-stay-with-people">5. Decisions stay with people</h2>
+<p>Research, monitoring, checking and drafting can be automatic inside a pursuit. Bid decisions, pricing, messages to buyers and submission are never taken by an agent. The product's language follows suit: the Scout says "Look", not "Bid"; the Decision Brief gives a lean and the reasons each way, not a verdict.</p>
+<h2 id="6-cost-and-availability-limits">6. Cost and availability limits</h2>
+<ul>
+<li>A daily AI spend cap across the site, per-feature daily caps, and per-question budgets in loops such as the chat.</li>
+<li>A kill switch per AI feature, and access flags (off, staff, all) so new agents ship dark.</li>
+<li>A circuit breaker in the model client: a provider that times out or errors twice in a row is skipped for a while.</li>
+<li>When a model is unavailable, features degrade to their rule-based or non-AI version rather than failing.</li>
+</ul>
+<h2 id="7-two-model-lanes">7. Two model lanes</h2>
+<div class="code"><div class="codecap"><span>llm.py: module docstring (abridged)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-text">Provider-neutral LLM client: OpenAI-compatible APIs, Anthropic, or Amazon Bedrock.
+Configured only through settings (LLM_PROVIDER, LLM_BASE_URL, LLM_API_KEY, LLM_MODEL).
+Plain httpx, no vendor SDKs, so switching providers is a config change.
+
+Two lanes. Public data (spending questions, notices, the FAR) use LLM_*. Calls that carry a
+company's own material (its library, uploaded files, profile, saved pursuits: private=True) use
+LLM_PRIVATE_* when it is set, and then never fall back to LLM_*: a private call that can't reach
+its provider fails rather than send the company's text somewhere else.</code></pre></div>
+<h2 id="8-privacy-by-construction">8. Privacy by construction</h2>
+<p>Companies' contact people, phone numbers and emails aren't stored. Award winners are shown by name and town only, even though SAM.gov's award notices run the winner's name and street address together in one field. The cleaning is one function, compiled to SQL for the warehouse (a dbt macro generated from the same patterns) and applied again wherever the API reads the field, so older cached copies can't leak an address either:</p>
+<div class="code"><div class="codecap"><span>semantic/awardee.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def public(raw: str | None) -&gt; str | None:
+    """The shown form of one string, in Python (the same patterns as sql(): tests check both)."""
+    if raw is None:
+        return None
+    t = raw.strip()
+    if not t:
+        return raw
+    base = re.sub(_TAIL, "", t, count=1).strip()        # drop the town/state/ZIP tail
+    m = re.search(_SUFFIX, base)                         # up to the first LLC, INC, CORP ...
+    name = (m.group(1) if m and m.group(1) else re.sub(_STREET, "", base, count=1)).strip()
+    name = re.sub(r"[,\s]+$", "", name, count=1)
+    town = state = None
+    for pat in (RAW_TOWN, SHOWN_TOWN):
+        if m := re.search(pat, t):
+            town, state = m.group(1), m.group(2)
+            break
+    if town is None:
+        for pat in (RAW_STATE, SHOWN_STATE):
+            if m := re.search(pat, t):
+                state = m.group(1)
+                break
+    return name + (f", {town}, {state}" if town else f", {state}" if state else "")
+
+# "ACME LLC 12 MAIN ST Dayton OH 45402-1234 USA"  -&gt;  "ACME LLC, Dayton, OH"
+# and it's idempotent: the shown form passes through unchanged.</code></pre></div>
+<h2 id="9-source-etiquette">9. Source etiquette</h2>
+<ul>
+<li>Robots rules are respected; crawlers identify themselves honestly.</li>
+<li>Sources that require sign-in aren't scraped.</li>
+<li>Other platforms' listings are linked to, never copied.</li>
+<li>Public data is attributed, and the site says it isn't affiliated with the government.</li>
+</ul>
+<nav class="pn"><a class="prev" href="12-ai-evals"><small>Previous</small>12 · AI evals</a><a class="next" href="14-tests-and-operations"><small>Next</small>14 · Tests and operations</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>

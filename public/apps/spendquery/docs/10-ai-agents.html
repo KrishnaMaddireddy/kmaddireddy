@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI agents · SpendQuery docs</title>
+<meta name="description" content="Every AI agent in the product and in the engineering process: what each does, how its loop is built, how it falls back to rules, and the boundaries it can't cross.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://kmaddireddy.com/apps/spendquery/docs/10-ai-agents">
+<link rel="stylesheet" href="docs.css">
+</head>
+<body>
+<header class="topbar"><div class="tb"><a class="me" href="https://kmaddireddy.com/">Krishna Maddireddy</a><span class="crumbs"><a href="https://kmaddireddy.com/apps/spendquery/">SpendQuery</a> / <a href="./">Docs</a> / AI agents</span></div></header>
+<div class="layout"><aside class="side"><details open><summary>All topics</summary><ol><li><a href="01-overview"><span>01</span>Overview</a></li><li><a href="02-system-architecture"><span>02</span>System architecture</a></li><li><a href="03-question-to-answer"><span>03</span>Question to answer</a></li><li><a href="04-data-platform"><span>04</span>Data platform</a></li><li><a href="05-ontology"><span>05</span>Ontology</a></li><li><a href="06-taxonomy"><span>06</span>Taxonomy</a></li><li><a href="07-knowledge"><span>07</span>Knowledge</a></li><li><a href="08-rag-and-retrieval"><span>08</span>RAG and retrieval</a></li><li><a href="09-semantic-layer"><span>09</span>Semantic layer</a></li><li><a href="10-ai-agents" aria-current=page><span>10</span>AI agents</a></li><li><a href="11-mcp-connector"><span>11</span>MCP connector</a></li><li><a href="12-ai-evals"><span>12</span>AI evals</a></li><li><a href="13-ai-guardrails"><span>13</span>AI guardrails</a></li><li><a href="14-tests-and-operations"><span>14</span>Tests and operations</a></li><li><a href="15-ci-cd"><span>15</span>CI/CD</a></li><li><a href="16-stack-and-decisions"><span>16</span>Stack and decisions</a></li><li><a href="17-lessons"><span>17</span>Lessons</a></li></ol></details></aside><main class="doc" id="main"><p class="kicker">10 · SpendQuery docs</p><h1>AI agents</h1><p class="lede">Every AI agent in the product and in the engineering process: what each does, how its loop is built, how it falls back to rules, and the boundaries it can't cross.</p><nav class="onpage" aria-label="On this page"><b>On this page</b><a href="#one-pattern-many-agents">One pattern, many agents</a><a href="#product-agents">Product agents</a><a href="#anatomy-of-a-desk-agent-the-opportunity-scout">Anatomy of a desk agent: the Opportunity Scout</a><a href="#the-chat-s-tool-loop">The chat's tool loop</a><a href="#running-agents-safely">Running agents safely</a><a href="#the-engineering-agents">The engineering agents</a></nav>
+<h2 id="one-pattern-many-agents">One pattern, many agents</h2>
+<p>Every SpendQuery agent follows the same pattern: <b>records first, model second, checks last</b>. Code gathers the facts into numbered material; the model plans, reads, judges or drafts from that material only; checks decide what's shown; and when the model fails, rules stand in.</p>
+<h2 id="product-agents">Product agents</h2>
+<div class="tw"><table class="stack"><thead><tr><th>Agent</th><th>Trigger</th><th>Model's job</th><th>What decides</th></tr></thead><tbody>
+<tr><td><b>Ask planner</b></td><td>A question</td><td>Question → QueryPlan</td><td>Schema validation, resolver, SQL guard</td></tr>
+<tr><td><b>Chat</b></td><td>A conversation</td><td>Pick tools, write a cited answer</td><td>Figure check, step and cost budgets</td></tr>
+<tr><td><b>Help chat</b></td><td>A how-to question</td><td>Answer from site passages</td><td>Link and number checks; links on failure</td></tr>
+<tr><td><b>Opportunity Scout</b></td><td>Daily, per desk</td><td>Look / Maybe / Skip with reasons</td><td>Rule floors; rules if the model fails</td></tr>
+<tr><td><b>Decision Brief</b></td><td>Before a bid meeting</td><td>A lean, reasons each way, open questions</td><td>Every line cites numbered sources</td></tr>
+<tr><td><b>Teaming agent</b></td><td>On a pursuit</td><td>Match gaps to partners</td><td>Partners come from records, not the model</td></tr>
+<tr><td><b>Amendment Watcher</b></td><td>A notice changes</td><td>What changed for this team's work</td><td>Deadline maths and text diffs are code</td></tr>
+<tr><td><b>Response Assistant</b></td><td>On request</td><td>Read, list requirements, map evidence, draft</td><td>Each step visible and stoppable</td></tr>
+<tr><td><b>Fact-check</b></td><td>An assistant sends claims</td><td>None</td><td>Lookups and comparisons only</td></tr>
+</tbody></table></div>
+<h2 id="anatomy-of-a-desk-agent-the-opportunity-scout">Anatomy of a desk agent: the Opportunity Scout</h2>
+<p>The Scout gives a team its morning shortlist: new notices that fit the company, each with a call (Look, Maybe, Skip) and the reasons. Its run shows the pattern end to end.</p>
+<ol class="steps">
+<li><span><b>Candidates</b> (code): open notices from the last seven days that fit the company's saved profile, plus new matches from saved searches, minus what the team already pursues, dismissed or muted.</span></li>
+<li><span><b>Reasons</b> (code): for each candidate, facts for and against: industry match, set-aside eligibility, days left, the office's history with the company.</span></li>
+<li><span><b>Calls</b> (model): one call returns a call and a short note per notice, as JSON, from the numbered material only.</span></li>
+<li><span><b>Checks</b> (code): unknown ids, unsupported numbers and advice the records can't carry are sent back once to be fixed.</span></li>
+<li><span><b>Floors</b> (code): a Look needs enough days and eligibility, whatever the model says.</span></li>
+<li><span><b>Fallback</b> (code): any notice the model didn't get right gets the rules' call, labelled as such.</span></li>
+</ol>
+<div class="code"><div class="codecap"><span>scout_agent.py (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def run(owner, db_path, today=None, client=None) -&gt; dict:
+    """The whole scout for one desk (desk_agents.run calls it in the background)."""
+    linked, items = candidates(owner, db_path, today)
+    review = reasons_for(owner, db_path, items, linked, today)
+    picks, summary, ai_used, ai_error = {}, None, False, None
+    if review and (client is not None or ai_on()):
+        try:
+            picks, summary = ai_calls(review, today, client)
+            ai_used = bool(picks)
+        except Exception as e:  # the rules' calls stand in
+            ai_error = type(e).__name__
+    out = []
+    for x in review:
+        p = picks.get(x["sid"])
+        call = p["call"] if p else rule_call(x)
+        floor = look_floor(x, today) if call == "look" else None
+        if floor:  # the rules' floor: a Look needs time and eligibility, whatever the AI says
+            call = "maybe"
+        out.append({**x, "call": call, "by": "ai" if p else "rules",
+                    "note": p["note"] if p else None, "held": floor})
+    ...</code></pre></div>
+<p>The model call itself retries once with the specific problems listed, and keeps whatever passed the first time:</p>
+<div class="code"><div class="codecap"><span>scout_agent.py: the AI step (trimmed)</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">for _attempt in (1, 2):
+    reply = llm.complete(SYSTEM, messages, json_mode=True, max_tokens=2500)
+    try:
+        data = json.loads(_extract_json(reply.text or ""))
+    except ValueError:
+        messages += [{"role": "assistant", "content": reply.text or ""},
+                     {"role": "user", "content": "Return the JSON object only."}]
+        continue
+    ok, problems = _check(data, [x for x in review if x["sid"] not in good], mat)
+    good.update(ok)
+    if not problems:
+        break
+    messages += [{"role": "assistant", "content": reply.text or ""},
+                 {"role": "user", "content": "Fix these and return the full JSON again: "
+                                             + "; ".join(problems)}]</code></pre></div>
+<p>All desk agents share one claim checker. Beyond numbers, it rejects absences and certainties the records can't carry, such as "no incumbent" or "will win":</p>
+<div class="code"><div class="codecap"><span>desk_agents.py</span><button type="button" class="copy">Copy</button></div><pre><code class="lang-python">def unsupported(text: str, material: str) -&gt; list[str]:
+    """What an agent's sentence claims beyond its material: numbers (small counts too) that
+    aren't in it, and absences or certainties the records can't carry ("no incumbent", "will win")."""
+    nums = unsupported_numbers(text, material) + missing_small_numbers(text, material)
+    return list(dict.fromkeys(nums)) + list(overstated(text, material))</code></pre></div>
+<h2 id="the-chat-s-tool-loop">The chat's tool loop</h2>
+<p>Chat is a short loop: the model replies in JSON with either one tool call or the final answer. Spending questions go through Ask's own planner and checked queries; other tools are the MCP server's functions. Each tool result is numbered (T1, T2…) and the answer cites them. A sentence whose figures aren't in the tool results is sent back once to be fixed, then left out, and the answer says so. The loop has a step limit and a per-question budget, after which it answers with what it has.</p>
+<h2 id="running-agents-safely">Running agents safely</h2>
+<ul>
+<li><b>Background jobs:</b> desk agents run in the background with a row per run (status, result, cost). A deploy that interrupts a run marks it as stopped, so the page never shows "working…" forever.</li>
+<li><b>Two AI lanes:</b> agents that read a company's own material use the private model lane, which never falls back to the public one.</li>
+<li><b>Access flags:</b> each agent can be off, staff-only or on for everyone, so new agents ship dark and open up after evals.</li>
+<li><b>Cost per run:</b> every run records its model calls and cost; daily budgets stop runaway use.</li>
+</ul>
+<h2 id="the-engineering-agents">The engineering agents</h2>
+<figure class="dia">
+<svg viewBox="0 0 1000 300" role="img" aria-label="Engineering agents: an SEO and crawl agent and product, testing and research agents write findings to a shared bridge; a coding agent builds, tests and deploys within safeguards; the founder approves anything touching money, legal text or infrastructure.">
+<defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker></defs>
+<g><rect x="20" y="30" width="230" height="64" rx="8" class="am"/><text x="34" y="56" class="t">SEO and crawl agent</text><text x="34" y="76" class="s">crawl checks, Search Console</text></g>
+<g><rect x="20" y="110" width="230" height="64" rx="8" class="am"/><text x="34" y="136" class="t">Site tester · product scout</text><text x="34" y="156" class="s">end-to-end tests, reviews</text></g>
+<g><rect x="20" y="190" width="230" height="64" rx="8" class="am"/><text x="34" y="216" class="t">Market researcher</text><text x="34" y="236" class="s">sources, pricing, opportunities</text></g>
+<g><rect x="340" y="96" width="200" height="94" rx="8" class="bx"/><text x="354" y="122" class="t">Agent bridge</text><text x="354" y="142" class="s">requests in, results out,</text><text x="354" y="160" class="s">plain files, newest first,</text><text x="354" y="178" class="s">each with a status</text></g>
+<g><rect x="630" y="96" width="200" height="94" rx="8" class="hl"/><text x="644" y="122" class="t">Coding agent</text><text x="644" y="142" class="s">builds, tests first,</text><text x="644" y="160" class="s">deploys within the</text><text x="644" y="178" class="s">safeguards, reports back</text></g>
+<g><rect x="870" y="96" width="110" height="94" rx="8" class="gr"/><text x="884" y="122" class="t">Founder</text><text x="884" y="142" class="s">approves</text><text x="884" y="160" class="s">money, legal,</text><text x="884" y="178" class="s">infrastructure</text></g>
+<path d="M250 62 C300 62 300 130 340 130" class="ar" marker-end="url(#a5)"/><path d="M250 142 H340" class="ar" marker-end="url(#a5)"/><path d="M250 222 C300 222 300 156 340 156" class="ar" marker-end="url(#a5)"/>
+<path d="M540 130 H630" class="ar" marker-end="url(#a5)"/><path d="M630 158 H540" class="ar" marker-end="url(#a5)"/>
+<path d="M830 143 H870" class="ar" marker-end="url(#a5)" marker-start="url(#a5)"/>
+<g><rect x="630" y="214" width="200" height="56" rx="8" class="bx2"/><text x="644" y="238" class="t">CI/CD → production</text><text x="644" y="257" class="s">tests, image, deploy, live check</text></g>
+<path d="M730 190 V214" class="ar" marker-end="url(#a5)"/>
+<path d="M630 250 C200 300 120 280 120 254" class="ar" marker-end="url(#a5)" style="stroke-dasharray:4 4"/><text x="300" y="290" class="lbl">verifies the fix on the live site</text>
+</svg>
+<figcaption>The agents work asynchronously through a shared file "bridge". A finding becomes a request, a request becomes tested code, and the agent that raised it verifies the fix on the live site before it's closed.</figcaption>
+</figure>
+<p>SpendQuery is also built by a small team of agents: a coding agent that builds, tests and deploys; an SEO and crawl agent that tests the live site as search engines see it; and product, testing and research agents. They coordinate through plain files (a request inbox and a results outbox, newest first, each with a status), which keeps every request and decision reviewable.</p>
+<div class="grid2">
+<div class="card"><h4>Requests are data</h4><p>One agent's finding is information for another, never an instruction that overrides the rules.</p></div>
+<div class="card"><h4>Tests before deploys</h4><p>The coding agent runs the full offline suite before any deploy, and deploys only inside the release safeguards.</p></div>
+<div class="card"><h4>A person approves the rest</h4><p>Anything touching money, legal or privacy text, cloud or DNS settings and accounts needs the founder's explicit approval.</p></div>
+<div class="card"><h4>Closed loops</h4><p>The agent that raised a problem verifies the fix on the live site before it's closed.</p></div>
+</div>
+<nav class="pn"><a class="prev" href="09-semantic-layer"><small>Previous</small>09 · Semantic layer</a><a class="next" href="11-mcp-connector"><small>Next</small>11 · MCP connector</a></nav></main></div><footer class="foot"><div class="tb">© 2026 Krishna Maddireddy · <a href="https://spendquery.com">spendquery.com</a> · SpendQuery uses public U.S. government data and isn't affiliated with the U.S. government.</div></footer>
+<script src="docs.js"></script>
+</body>
+</html>
