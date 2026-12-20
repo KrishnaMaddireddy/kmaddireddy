@@ -35,7 +35,7 @@ Each runs as a multi-step workflow with saved steps. Each workflow has an evalua
 
 ## Built for AI assistants, not just people
 
-**MCP server.** SpendQuery is a remote Model Context Protocol connector, approved as a community connector in Claude's directory: 30+ read-only tools and prompts for common workflows (bid/no-bid memo, market research, sources-sought reply, weekly capture briefing). It works in Claude, ChatGPT and any MCP client.
+**MCP server.** SpendQuery is a remote Model Context Protocol connector, approved by Anthropic as a Claude community connector: 30+ read-only tools and prompts for common workflows (bid/no-bid memo, market research, sources-sought reply, weekly capture briefing). It works in Claude, ChatGPT and any MCP client.
 
 **MCP Apps widgets.** In Claude and ChatGPT, results show as interactive tables and charts, not raw JSON: open notices, company profiles, re-bids, spending charts. Ask for FY2026 spending across California’s 52 congressional districts and Claude draws the map.
 
